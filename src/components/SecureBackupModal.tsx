@@ -7,6 +7,10 @@ import { merkeSicherung } from "../utils/speicherSchutz";
 /** Mindestlänge beim ERZEUGEN. Beim Einspielen wird keine Länge geprüft: Alte Sicherungen mit kurzem Passwort müssen gehen. */
 const MIN_PASSWORT = 8;
 
+/** Text und Name eines abgefangenen Werts -- `catch` liefert `unknown`, nicht `Error`. */
+const fehlerText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const fehlerName = (e: unknown): string => (e instanceof Error ? e.name : "");
+
 /**
  * Ergebnis des Einspielens. Bis 0.9.71 lieferte `onImport` nichts, und das
  * Fenster meldete in jedem Fall Erfolg -- auch bei einer Datei, die die App
@@ -98,8 +102,8 @@ export default function SecureBackupModal({ isOpen, onClose, onExport, onImport 
           ? "Backup erfolgreich heruntergeladen – mit Passwort verschlüsselt."
           : "Backup erfolgreich heruntergeladen.",
       });
-    } catch (error: any) {
-      setStatus({ type: "error", msg: `Export fehlgeschlagen: ${error.message}` });
+    } catch (error: unknown) {
+      setStatus({ type: "error", msg: `Export fehlgeschlagen: ${fehlerText(error)}` });
     } finally {
       setBeschaeftigt(false);
     }
@@ -138,9 +142,9 @@ export default function SecureBackupModal({ isOpen, onClose, onExport, onImport 
       } else {
         setStatus({ type: "info", msg: "Teilen wird auf diesem Gerät nicht unterstützt. Bitte nutze den Download." });
       }
-    } catch (error: any) {
-      if (error.name !== "AbortError") {
-        setStatus({ type: "error", msg: `Teilen fehlgeschlagen: ${error.message}` });
+    } catch (error: unknown) {
+      if (fehlerName(error) !== "AbortError") {
+        setStatus({ type: "error", msg: `Teilen fehlgeschlagen: ${fehlerText(error)}` });
       } else {
         // Ein abgebrochener Teilen-Dialog ist kein Fehler -- aber der Hinweis
         // "wird verschlüsselt" darf nicht stehen bleiben.
@@ -213,8 +217,8 @@ export default function SecureBackupModal({ isOpen, onClose, onExport, onImport 
             ? "Backup eingespielt – die vorhandenen Daten wurden ersetzt."
             : "Backup eingespielt und mit den vorhandenen Daten zusammengeführt.",
         });
-      } catch (error: any) {
-        setStatus({ type: "error", msg: error.message || "Fehler beim Einlesen der Datei." });
+      } catch (error: unknown) {
+        setStatus({ type: "error", msg: fehlerText(error) || "Fehler beim Einlesen der Datei." });
       } finally {
         setBeschaeftigt(false);
       }

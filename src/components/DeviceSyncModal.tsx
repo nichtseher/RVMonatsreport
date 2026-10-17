@@ -72,6 +72,12 @@ const CYCLE_MS = 650; // Rotationsgeschwindigkeit der QR-Codes
 
 // --- Komponente --------------------------------------------------------
 type ScanPurpose = "data" | "offer" | "answer";
+
+/** Kopplungscode der Live-Verbindung (Angebot oder Antwort). Von außen gelesen, daher `unknown` bis zur Prüfung. */
+interface Kopplungscode {
+  k?: unknown;
+  sdp?: unknown;
+}
 type LiveStep = "offer" | "scan-answer" | "scan-offer" | "answer";
 
 export default function DeviceSyncModal({
@@ -118,7 +124,7 @@ export default function DeviceSyncModal({
   const [brauchtPasswort, setBrauchtPasswort] = useState(false);
   // Rückfrage vor dem Ersetzen (barrierefreier Dialog statt sofortiger Aktion)
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
-  const lastOfferRef = useRef<any>(null);
+  const lastOfferRef = useRef<Kopplungscode | null>(null);
   /** Rohdaten der Einmal-Übertragung; nur gesetzt, wenn Daten gesendet werden. */
   const sendPayloadRef = useRef<string | null>(null);
 
@@ -467,7 +473,7 @@ export default function DeviceSyncModal({
 
   const handleAssembled = (jsonStr: string) => {
     const purpose = scanPurposeRef.current;
-    let parsed: any;
+    let parsed: unknown;
     try {
       parsed = JSON.parse(jsonStr);
     } catch {
@@ -494,9 +500,9 @@ export default function DeviceSyncModal({
         msg: "Alle Daten vollständig empfangen. Bitte wählen Sie, wie die Daten übernommen werden sollen.",
       });
     } else if (purpose === "offer") {
-      void handleOfferScanned(parsed);
+      void handleOfferScanned(parsed as Kopplungscode | null);
     } else {
-      void handleAnswerScanned(parsed);
+      void handleAnswerScanned(parsed as Kopplungscode | null);
     }
   };
 
@@ -632,7 +638,7 @@ export default function DeviceSyncModal({
     beginScan("answer");
   };
 
-  const handleAnswerScanned = async (parsed: any) => {
+  const handleAnswerScanned = async (parsed: Kopplungscode | null) => {
     if (!parsed || parsed.k !== "rvw-answer" || !parsed.sdp) {
       setStatus({
         type: "error",
@@ -656,7 +662,7 @@ export default function DeviceSyncModal({
     beginScan("offer");
   };
 
-  const handleOfferScanned = async (parsed: any) => {
+  const handleOfferScanned = async (parsed: Kopplungscode | null) => {
     if (!parsed || parsed.k !== "rvw-offer" || !parsed.sdp) {
       setStatus({
         type: "error",

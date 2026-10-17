@@ -9,7 +9,7 @@ import {
 } from "../types";
 import { mergeSyncPayload } from "../utils/merge";
 import { stableStringify } from "../utils/stableJson";
-import { pruefeSyncPaket, PAKET_APP, PAKET_FORMAT } from "../utils/syncSchema";
+import { pruefeSyncPaket, PAKET_APP, PAKET_FORMAT, type SyncPaket } from "../utils/syncSchema";
 import { registerLiveSyncHandlers, disconnectLiveSync } from "../utils/liveSync";
 import { persistHistory, safeSetItem, OnPersistFailure } from "../utils/speicher";
 
@@ -55,7 +55,7 @@ export interface GeraeteSync {
   /** Der komplette Stand als stabiler Text -- Grundlage jeder Uebertragung. */
   buildSyncPayload: () => string;
   /** Kompletten Datenbestand aus einem Paket uebernehmen ("Ersetzen"). */
-  ersetzeGesamtstand: (paket: any) => void;
+  ersetzeGesamtstand: (paket: SyncPaket) => void;
   /** Ein empfangenes Paket zusammenfuehren oder ersetzen. */
   handleSyncImport: (
     dataStr: string,
@@ -105,7 +105,7 @@ export function useGeraeteSync(p: GeraeteSyncParameter): GeraeteSync {
    * ausgeschrieben, mit dem ueblichen Risiko, nur eine Stelle zu pflegen.
    */
   const ersetzeGesamtstand = useCallback(
-    (paket: any) => {
+    (paket: SyncPaket) => {
       if (paket.appFields) setAppFields(paket.appFields);
       if (paket.history) {
         setHistory(paket.history);

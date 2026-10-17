@@ -14,3 +14,5 @@ blob-report/
 # Lokale Berechtigungsliste von Claude Code -- rechnergebunden, gehoert
 # niemandem sonst. launch.json daneben ist generisch und bleibt versioniert.
 .claude/settings.local.json
+# Ausgabe von /graphify (Wissensgraph) -- erzeugt, nicht versioniert.
+graphify-out/

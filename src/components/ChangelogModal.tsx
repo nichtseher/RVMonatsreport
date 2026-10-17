@@ -63,6 +63,14 @@ export function ChangelogModal({ onClose }: ChangelogModalProps) {
 
       <div className="space-y-6">
         {/* Eine Zeile je Kategorie (Regel seit 0.9.40): nichts, was man neu tun oder wissen muss. */}
+        {/* Eine Zeile: Wartung, nichts Neues zu tun oder zu wissen (Regel seit 0.9.40). */}
+        <Eintrag nr="0.9.84" titel="Wartung" symbol={ShieldCheck}>
+          <li>
+            Der Weg, auf dem Daten von einem anderen Gerät oder aus einer Sicherung ankommen, ist technisch strenger
+            abgesichert. Aussehen und Bedienung bleiben gleich.
+          </li>
+        </Eintrag>
+
         <Eintrag nr="0.9.83" titel="Fehlerbehebungen" symbol={Bug}>
           <li>
             Die Taste „Jetzt Backup erstellen“ in der Warnung bei fehlgeschlagenem Speichern war bei normaler Schrift
@@ -132,32 +140,12 @@ export function ChangelogModal({ onClose }: ChangelogModalProps) {
         <Eintrag nr="0.9.75" titel="Kräftigere Schnell-Tasten, immer zu zweit" symbol={Zap}>
           <li>
             <strong>Schnell-Erfassung:</strong> Die Tasten sind jetzt in kräftiger Vollfarbe statt in blassem Pastell, mit
-            weißer oder schwarzer Schrift darauf, je nachdem, was besser lesbar ist. Eigene Kategoriefarben erscheinen
+            weißer oder schwarzer Schrift darauf, je nachdem, was besser lesbar ist. Von Ihnen gewählte Farben für Kategorien (Optionen → Formular anpassen) erscheinen
             ebenfalls als Vollfarbe. In den Hochkontrast-Farbschemata bleibt alles wie bisher.
           </li>
           <li>
             Es stehen immer mindestens zwei Tasten nebeneinander – auch bei „Groß“ und „Extra groß“ auf schmalen Handys. Vorher
             stand dort teils nur eine Taste je Reihe. Lange Namen sind nicht mehr gekürzt.
-          </li>
-        </Eintrag>
-
-        {/* Ausgeschrieben (Regel seit 0.9.40): eine neue, freiwillige Einstellung -- man muss wissen, dass es sie gibt. */}
-        <Eintrag nr="0.9.74" titel="Eigene Kategoriefarben und Fehlerbehebungen" symbol={Bug}>
-          <li>
-            <strong>Neu, freiwillig – eigene Farben für Kategorien:</strong> Unter <strong>Optionen → Formular anpassen →
-            Farben der Kategorien</strong> geben Sie jeder Kategorie eine Farbe (acht Vorschläge oder eine frei gewählte).
-            Sie erscheint am Rand der Zählerkarte und an der Schnell-Taste. Die App rechnet die Farbe so um, dass der Text
-            lesbar bleibt; in den Hochkontrast-Schemata wird sie nicht angezeigt. Ohne Wahl bleibt alles wie bisher.
-          </li>
-          <li>
-            Die selbst gewählten Schnell-Tasten gelten jetzt je Vorlage; vorher blieb das Feld nach einem Wechsel der
-            Vorlage leer.
-          </li>
-          <li>
-            Auf schmalen Handys mit großer Schrift wurde im Zähler die dritte Ziffer abgeschnitten (aus „100“ wurde „10“).
-            Außerdem wurden Hinweise in den Optionen, Notizen im Schichtprotokoll und Legenden in der Analyse mit „…“
-            gekürzt, Texte in Geräte-Sync und Datensicherung verschwanden am Rand, und auf Tablets konnte die untere
-            Leiste die letzte Zeile verdecken. Alles behoben: Texte brechen um, nichts wird mehr abgeschnitten.
           </li>
         </Eintrag>
 

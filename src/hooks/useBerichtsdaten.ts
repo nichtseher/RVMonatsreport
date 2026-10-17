@@ -332,7 +332,7 @@ export function useBerichtsdaten(p: BerichtsdatenParameter): Berichtsdaten {
             (initialData.name ||
               (initialData.values &&
                 Object.values(initialData.values).some(
-                  (v: any) => typeof v === "number" && v > 0,
+                  (v: unknown) => typeof v === "number" && v > 0,
                 ))));
         if (bereitsGesehen || hatDaten) {
           if (!bereitsGesehen) safeSetItem(onboardingSchluessel, "1");

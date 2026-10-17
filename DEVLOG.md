@@ -10,6 +10,32 @@ nicht die Beweggründe dahinter.
 
 ---
 
+## 2026-10-17 — v0.9.84: Der Eingang für fremde Daten ohne `any`
+
+Ergebnis der Code-Analyse (Graph + Durchsicht): Die Tür, durch die Daten von außen kommen, war
+genau dort ungetypt, wo `pruefeSyncPaket()` bereits ein typisiertes Ergebnis liefert — ein verlorenes
+Feld wäre dem Compiler an dieser Stelle nicht aufgefallen (vgl. CLAUDE.md, „Strict mode does not catch
+a dropped optional field“).
+
+- `useGeraeteSync.ts`: `ersetzeGesamtstand(paket: SyncPaket)` statt `any` — in der Schnittstelle und
+  in der Umsetzung. Beide Aufrufer (Sync-Ersetzen, Backup-Wiederherstellung) kompilieren unverändert.
+- `DeviceSyncModal.tsx`: Kopplungscodes als `Kopplungscode { k?: unknown; sdp?: unknown }` statt `any`;
+  das gelesene JSON ist bis zur Prüfung `unknown`.
+- `SecureBackupModal.tsx`: drei `catch (error: any)` → `unknown`, mit zwei kleinen Helfern für Text
+  und Name. Der Abbruch des Teilen-Dialogs (`AbortError`) wird wie vorher erkannt.
+- `useBerichtsdaten.ts`: `(v: unknown)`; `HelpModal.tsx`: `as typeof activeTab` statt `as any`.
+- **Bewusst nicht angefasst:** `liveSync.ts` (`let msg: any`). `kanalTeilGueltig` prüft nur `total` und
+  `seq`, nicht `id`; ein Typschutz würde `id: string` zusichern, was nicht geprüft ist, und eine
+  strengere Prüfung könnte ältere Fassungen aussperren. Das ist ein Interoperabilitätsthema, kein Typfehler.
+  Ebenso bleiben die `any` an Browser-Schnittstellen ohne Typen (`webkitSpeechRecognition`,
+  `webkitAudioContext`).
+- Bis auf die zwei Fehlertext-Helfer in `SecureBackupModal` rein typseitig (Typen werden entfernt). Gemessen:
+  `npm run lint`, `npm run check` (398), voller `check:ui` (Sync- und Backup-Pfade eingeschlossen).
+- Changelog: 0.9.74 ist mit der Zehnergrenze herausgefallen; 0.9.75 sagte „Eigene Kategoriefarben“, ein
+  Wort, das nur 0.9.74 erklärt hatte, und nennt jetzt den Weg dorthin. Die Hilfe beschreibt die Farben.
+
+---
+
 ## 2026-10-17 — v0.9.83: Die Hinweisleisten aus `App.tsx` — und zum ersten Mal wirklich gesehen
 
 Die vier Leisten oben im Formular (Speicher-Schutz, Sicherungs-Erinnerung, Speicherfehler,
