@@ -63,6 +63,43 @@ const TITEL: Record<Schritt, string> = {
   daten: "Ihre Daten bleiben bei Ihnen",
 };
 
+/*
+  Die Auswahltasten der Einrichtung. MODULEBENE, nicht im Rumpf von OnboardingModal:
+  Bis 0.9.84 stand die Komponente innerhalb der Funktion und war bei jedem Rendern
+  ein NEUER Typ. Jede Auswahl (Schriftgroesse, Farbschema, Ansagen) aendert die
+  Einstellungen und rendert neu -- React haengte dann alle Auswahltasten aus und neu
+  ein, der fokussierte Knopf verschwand, und der Fokus fiel auf <body>. Der naechste
+  Tab sprang ueber die Fokusfalle zum Dialoganfang zurueck. Betroffen war genau die
+  Gruppe, fuer die der Einstieg gedacht ist: Erstnutzer mit Tastatur oder Screenreader.
+*/
+function OptionButton({
+  active,
+  onClick,
+  children,
+  ariaLabel,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+  ariaLabel?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      aria-label={ariaLabel}
+      className={`min-h-[44px] px-3 py-2.5 rounded-[var(--rv-radius-md)] text-sm font-bold border-2 transition-all cursor-pointer ${
+        active
+          ? "border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--text-color)]"
+          : "border-[var(--border-color)] bg-[var(--bg-color)] text-[var(--text-muted)] hover:border-[var(--accent)]/50"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
 export default function OnboardingModal({
   name,
   onNameChange,
@@ -127,33 +164,6 @@ export default function OnboardingModal({
     onSettingsChange({ ...settings, ...patch });
 
   const aktuell = SCHRITTE[step];
-
-  const OptionButton = ({
-    active,
-    onClick,
-    children,
-    ariaLabel,
-  }: {
-    key?: React.Key;
-    active: boolean;
-    onClick: () => void;
-    children: React.ReactNode;
-    ariaLabel?: string;
-  }) => (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      aria-label={ariaLabel}
-      className={`min-h-[44px] px-3 py-2.5 rounded-[var(--rv-radius-md)] text-sm font-bold border-2 transition-all cursor-pointer ${
-        active
-          ? "border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--text-color)]"
-          : "border-[var(--border-color)] bg-[var(--bg-color)] text-[var(--text-muted)] hover:border-[var(--accent)]/50"
-      }`}
-    >
-      {children}
-    </button>
-  );
 
   return (
     <div

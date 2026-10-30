@@ -5125,7 +5125,7 @@ test.describe("Zählerzeile bei 440 px", () => {
       await page.setViewportSize({ width: 440, height: 956 });
       if (breit) await erzwingeBreiteSchrift(page);
       await oeffne(page, "form");
-      await page.locator('button[aria-label="Erhöhen"]').first().waitFor();
+      await page.locator('button[aria-label$=" erhöhen"]').first().waitFor();
 
       const befund = await page.evaluate(() => {
         const fehler: string[] = [];
@@ -5133,7 +5133,7 @@ test.describe("Zählerzeile bei 440 px", () => {
           fehler.push(`Seite scrollt waagerecht: ${document.documentElement.scrollWidth} > ${window.innerWidth}`);
         }
         let nebeneinander = 0;
-        const plusTasten = [...document.querySelectorAll<HTMLElement>('button[aria-label="Erhöhen"]')];
+        const plusTasten = [...document.querySelectorAll<HTMLElement>('button[aria-label$=" erhöhen"]')];
         for (const plus of plusTasten) {
           const zeile = plus.closest(".\\@container")?.firstElementChild as HTMLElement | null;
           const label = zeile?.querySelector<HTMLElement>("label");

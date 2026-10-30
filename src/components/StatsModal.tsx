@@ -124,6 +124,7 @@ export default function StatsModal({
             <button
               type="button"
               onClick={() => handleTabChange("current")}
+              aria-pressed={activeTab === "current"}
               className={`px-3 min-h-[44px] inline-flex items-center justify-center text-xs font-black rounded-[var(--rv-radius-sm)] transition-all cursor-pointer ${
                 activeTab === "current"
                   ? "bg-[var(--card-bg)] text-[var(--text-color)] shadow-[var(--rv-shadow-sm)]"
@@ -135,6 +136,7 @@ export default function StatsModal({
             <button
               type="button"
               onClick={() => handleTabChange("trends")}
+              aria-pressed={activeTab === "trends"}
               className={`px-3 min-h-[44px] inline-flex items-center justify-center text-xs font-black rounded-[var(--rv-radius-sm)] transition-all cursor-pointer ${
                 activeTab === "trends"
                   ? "bg-[var(--card-bg)] text-[var(--text-color)] shadow-[var(--rv-shadow-sm)]"
@@ -152,6 +154,7 @@ export default function StatsModal({
             <button
               type="button"
               onClick={() => setViewType("visual")}
+              aria-pressed={viewType === "visual"}
               aria-label="Grafik. Grafische Ansicht."
               className={`px-2 min-h-[44px] rounded-[var(--rv-radius-sm)] transition-all cursor-pointer flex items-center justify-center gap-1 ${
                 viewType === "visual"
@@ -165,6 +168,7 @@ export default function StatsModal({
             <button
               type="button"
               onClick={() => setViewType("table")}
+              aria-pressed={viewType === "table"}
               aria-label="Tabelle. Tabellarische Ansicht."
               className={`px-2 min-h-[44px] rounded-[var(--rv-radius-sm)] transition-all cursor-pointer flex items-center justify-center gap-1 ${
                 viewType === "table"

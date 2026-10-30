@@ -1251,12 +1251,16 @@ export default function App() {
   };
 
   // --- CUSTOM FIELD GENERATOR ---
-  const handleAddCustomField = (e: React.FormEvent) => {
+  const handleAddCustomField = (e: React.FormEvent): boolean => {
     e.preventDefault();
     const name = newFieldName.trim();
     if (!name) {
-      triggerToast("Bitte geben Sie einen gültigen Namen ein.");
-      return;
+      triggerToast("Bitte geben Sie einen Namen für die Kategorie ein.");
+      announceToAriaAndSpeech(
+        "Die Kategorie wurde nicht angelegt. Bitte geben Sie zuerst einen Namen ein.",
+        true,
+      );
+      return false;
     }
 
     const fieldId = `custom_${Date.now()}`;
@@ -1277,8 +1281,9 @@ export default function App() {
     setNewFieldIcon("⭐");
     triggerToast(`Kategorie "${name}" wurde erfolgreich hinzugefügt!`);
     announceToAriaAndSpeech(
-      `Neue Kategorie ${name} in Bereich ${newFieldSection} hinzugefügt`,
+      `Neue Kategorie ${name} im Bereich ${bereichsTitel(vorlage, newFieldSection)} hinzugefügt`,
     );
+    return true;
   };
 
   const handleDeleteField = (

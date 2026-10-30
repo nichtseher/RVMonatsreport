@@ -63,6 +63,15 @@ export function ChangelogModal({ onClose }: ChangelogModalProps) {
 
       <div className="space-y-6">
         {/* Eine Zeile je Kategorie (Regel seit 0.9.40): nichts, was man neu tun oder wissen muss. */}
+        <Eintrag nr="0.9.89" titel="Fehlerbehebungen" symbol={Bug}>
+          <li>
+            Die Plus- und Minus-Tasten der Zähler nennen jetzt den Zähler („Vorführungen Schule erhöhen“), damit
+            Screenreader und Sprachsteuerung sie unterscheiden können. Im Einrichtungsassistenten bleibt der Fokus nach
+            einer Auswahl auf der gewählten Taste. Ein leerer Kategoriename wird angesagt, und das Formular bleibt
+            offen. Die Umschalter in Analyse und Hilfe sagen, welcher gerade gewählt ist.
+          </li>
+        </Eintrag>
+
         <Eintrag nr="0.9.88" titel="Fehlerbehebungen" symbol={Bug}>
           <li>
             Spielen Sie eine Datensicherung mit „zusammenführen“ ein, sagt die App jetzt, wenn Monate oder Schichten
@@ -136,14 +145,6 @@ export function ChangelogModal({ onClose }: ChangelogModalProps) {
         <Eintrag nr="0.9.80" titel="Wartung" symbol={ShieldCheck}>
           <li>
             Das Formular für die Monatsziele ist technisch aufgeräumt. Aussehen und Bedienung bleiben gleich.
-          </li>
-        </Eintrag>
-
-        {/* Eine Zeile: Wartung, nichts Neues zu tun oder zu wissen (Regel seit 0.9.40). */}
-        <Eintrag nr="0.9.79" titel="Wartung" symbol={ShieldCheck}>
-          <li>
-            Die beiden Formulare der Stempeluhr („Ausstempeln“ und „Vergessene Schicht nachtragen“) teilen sich jetzt
-            ihre Felder. Aussehen und Rechnung bleiben gleich, die Zeit-Ansicht lädt etwas weniger Daten nach.
           </li>
         </Eintrag>
 

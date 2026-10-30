@@ -139,6 +139,7 @@ export default function HelpModal({ isOpen, onClose, vorlageId }: HelpModalProps
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as typeof activeTab)}
+                aria-pressed={activeTab === tab.id}
                 className={`flex-1 min-w-[120px] min-h-[44px] py-4 px-4 text-sm font-bold flex items-center justify-center gap-2 border-b-4 transition-colors ${
                   activeTab === tab.id
                     ? "border-[var(--accent)] text-[var(--accent)] bg-[var(--bg-color)]"

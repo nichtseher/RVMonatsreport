@@ -25,7 +25,8 @@ interface A11yModalProps {
   setNewFieldStep: (val: number) => void;
   newFieldIcon: string;
   setNewFieldIcon: (val: string) => void;
-  onAddCustomField: (e: React.FormEvent) => void;
+  /** `true`, wenn die Kategorie angelegt wurde; bei einem Fehler bleibt das Formular offen. */
+  onAddCustomField: (e: React.FormEvent) => boolean;
   onOpenManage: () => void;
   onOpenBackup?: () => void;
   onOpenSync?: () => void;
@@ -671,8 +672,18 @@ export default function A11yModal({
       <SectionCard title="Neues Feld hinzufügen">
         <form
           onSubmit={(e) => {
-            onAddCustomField(e);
-            setActiveMenu("main");
+            /*
+              Nur bei Erfolg zurueck ins Menue. Bei einem leeren Namen sprang die Ansicht
+              bis 0.9.84 trotzdem zurueck: Der Fehler stand nur in einem Toast, der nach
+              2,8 s verschwand und nie angesagt wurde -- wer nicht sieht, erfuhr nicht, dass
+              nichts angelegt wurde. Jetzt bleibt das Formular stehen, die App sagt den
+              Grund an, und der Fokus liegt wieder im Namensfeld.
+            */
+            if (onAddCustomField(e)) {
+              setActiveMenu("main");
+            } else {
+              document.getElementById("new-field-name")?.focus();
+            }
           }}
           className="p-4 space-y-4"
         >

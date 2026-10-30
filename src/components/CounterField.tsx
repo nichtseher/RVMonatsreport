@@ -252,7 +252,7 @@ export default React.memo(function CounterField({
         <button
           type="button"
           onClick={handleDecrement}
-          aria-label="Verringern"
+          aria-label={`${config.label} verringern`}
           /* Gleiche Form und gleiches Gewicht wie die uebrigen Tasten. Vorher
              ein dunkler Kreis aus fester Palettenfarbe (slate-800): Im dunklen
              Schema war das Minus kaum vom Kartenhintergrund zu unterscheiden,
@@ -319,7 +319,7 @@ export default React.memo(function CounterField({
         <button
           type="button"
           onClick={handleIncrement}
-          aria-label="Erhöhen"
+          aria-label={`${config.label} erhöhen`}
           /* Einzige gefuellte Taste der Zeile: Ein Tipp = plus eins ist die
              haeufigste Handlung und darf als einzige hervorstechen. */
           className={`${buttonSize} ${zeilenTaste} rounded-[var(--rv-radius-md)] flex items-center justify-center border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-text)] font-bold transition-all cursor-pointer focus-visible:ring-4 active:scale-95 active:opacity-85 touch-manipulation`}
