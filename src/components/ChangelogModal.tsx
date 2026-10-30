@@ -63,6 +63,14 @@ export function ChangelogModal({ onClose }: ChangelogModalProps) {
 
       <div className="space-y-6">
         {/* Eine Zeile je Kategorie (Regel seit 0.9.40): nichts, was man neu tun oder wissen muss. */}
+        <Eintrag nr="0.9.87" titel="Verbesserungen" symbol={Sparkles}>
+          <li>
+            Die Excel-Vorlage, die Sie an die Vertriebsleitung schicken, enthält keine Angaben mehr zu früheren
+            Bearbeitern und zum Drucker, mit dem das Formular einmal ausgedruckt wurde. Das Formular selbst bleibt
+            unverändert.
+          </li>
+        </Eintrag>
+
         <Eintrag nr="0.9.86" titel="Wartung" symbol={ShieldCheck}>
           <li>
             Daten von einem anderen Gerät oder aus einer Sicherung werden strenger geprüft, bevor die App sie übernimmt:
@@ -135,14 +143,6 @@ export function ChangelogModal({ onClose }: ChangelogModalProps) {
             Monat, sagt die App das, und Ihre Eingaben bleiben erhalten. Die Live-Verbindung übersteht kurze Funklöcher
             und gleicht danach weiter ab. Fehlt beim Löschen aller Daten ein Teil, meldet die App das ehrlich. Zwei
             Tasten haben bessere Namen für Screenreader und Sprachsteuerung.
-          </li>
-        </Eintrag>
-
-        <Eintrag nr="0.9.77" titel="Fehlerbehebungen" symbol={Bug}>
-          <li>
-            Beim Abgleich zweier Geräte zählen die Stunden und Arbeitstage jetzt beide Schichten. Eine gerettete
-            Eingabe nach einem Absturz bleibt erhalten, bis sie sicher gespeichert ist. Die Rückfrage „Vorlage laden?“
-            warnt deutlicher, und der Schalter für die Monatsziele zeigt beim Tastaturbedienen den Fokus.
           </li>
         </Eintrag>
 

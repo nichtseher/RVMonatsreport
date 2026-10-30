@@ -19,10 +19,13 @@
  *   Zeichenketten (sharedStrings), sonst stuende der Name der Person weiter
  *   in der Datei.
  * - Der Pfad des Rechners in `workbook.xml` (x15ac:absPath) wird entfernt.
+ * - Ersteller, zuletzt gespeichert von, zuletzt gedruckt und die Druckereinstellungen
+ *   (darin: Druckername, Benutzername, Rechnername) werden entfernt (0.9.87).
  */
 import JSZip from "jszip";
 import { readFileSync, writeFileSync } from "node:fs";
 import { findeBlattPfad } from "../src/utils/vorlagePaket";
+import { saeubereVorlage } from "./vorlage-saeubern";
 
 const [quelle, ziel, blattName, zellListe] = process.argv.slice(2);
 if (!quelle || !ziel || !blattName || !zellListe) {
@@ -69,6 +72,10 @@ const leeren = zellListe.split(",").map((z) => z.trim()).filter(Boolean);
   const wbXml = await zip.file(wbPfad)!.async("string");
   zip.file(wbPfad, wbXml.replace(/<mc:AlternateContent[^>]*>\s*<mc:Choice Requires="x15">\s*<x15ac:absPath[^>]*\/>\s*<\/mc:Choice>\s*<\/mc:AlternateContent>/, ""));
 
+  // Angaben zu Person und Drucker (Ersteller, zuletzt gedruckt, Druckername, Benutzer- und
+  // Rechnername) -- die Quelle ist ein ausgefuellter Bericht, siehe vorlage-saeubern.ts.
+  for (const zeile of await saeubereVorlage(zip)) console.log(`bereinigt: ${zeile}`);
+
   const bytes = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
   const b64 = Buffer.from(bytes).toString("base64");
   const zeilen = b64.match(/.{1,100}/g)!.map((z) => `  "${z}"`).join(" +\n");
@@ -76,7 +83,8 @@ const leeren = zellListe.split(",").map((z) => z.trim()).filter(Boolean);
  * Eingebettete Vorlage -- erzeugt mit scripts/vorlage-einbetten.ts.
  *
  * Quelle: ${quelle.split(/[\\/]/).pop()} (Blatt "${blattName}"). Geleert wurden nur die Werte von
- * ${leeren.join(", ")}; sonst ist das Paket unveraendert.
+ * ${leeren.join(", ")}; sonst ist das Paket unveraendert -- ausser den Angaben zu Person und
+ * Drucker (vorlage-saeubern.ts).
  * Nicht von Hand bearbeiten -- neu erzeugen. Beschreibung: utils/vorlagen.ts.
  */
 export const VORLAGE_BASE64 =

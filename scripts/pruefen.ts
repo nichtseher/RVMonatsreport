@@ -23,6 +23,7 @@ import "./checks/schicht-stunden";
 import "./checks/zahlen";
 import "./checks/excel";
 import "./checks/vorlage";
+import "./checks/vorlage-saeubern";
 import "./checks/felder";
 import "./checks/kategoriefarbe";
 import "./checks/sync-import";

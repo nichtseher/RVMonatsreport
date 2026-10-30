@@ -424,6 +424,45 @@ pruefe("Originaltreue: die leere Vorlage enthält keine fremden Personendaten", 
   gleich(nichtLeer, []);
 });
 
+pruefe("Originaltreue: keine Angaben zu Person und Drucker – nicht in der Vorlage, nicht in der Ausgabe (0.9.87)", async () => {
+  /*
+    Bis 0.9.86 standen in den eingebetteten Paketen der Ersteller, wer zuletzt
+    gespeichert hat, der Zeitpunkt des letzten Drucks und -- in der Binaerdatei der
+    Druckereinstellungen -- Druckername, Benutzername und Rechnername. Alles ging in
+    jede Datei, die "Nur Vorlage" an die Vertriebsleitung schickte. Geprueft wird
+    nach KLASSE, nicht nach Namen: ein Waechter mit Namen truege sie selbst wieder
+    in den Quelltext.
+  */
+  const JSZip = (await import("jszip")).default;
+  const pruefePaket = async (zip: Awaited<ReturnType<typeof JSZip.loadAsync>>, wo: string) => {
+    const kern = await zip.file("docProps/core.xml")!.async("string");
+    // Leer, oder -- in der Ausgabe -- die App selbst. Eine Person ist es nie.
+    const ersteller = /<dc:creator>([^<]*)<\/dc:creator>/.exec(kern)?.[1] ?? "";
+    wahr(["", "RV Mobil"].includes(ersteller), `${wo}: Ersteller ist "${ersteller}"`);
+    wahr(!/<cp:lastPrinted/.test(kern), `${wo}: Zeitpunkt des letzten Drucks`);
+    const appDatei = zip.file("docProps/app.xml");
+    if (appDatei) wahr(!/<Manager>[^<]+/.test(await appDatei.async("string")), `${wo}: Vorgesetzte(r) in app.xml`);
+    gleich(Object.keys(zip.files).filter((n) => /printerSettings|\.bin$/i.test(n)), [], `${wo}: Druckereinstellungen`);
+    for (const n of Object.keys(zip.files).filter((n) => /\.rels$/.test(n))) {
+      wahr(!/printerSettings/.test(await zip.file(n)!.async("string")), `${wo}: Verweis auf Druckereinstellungen in ${n}`);
+    }
+    const ct = await zip.file("[Content_Types].xml")!.async("string");
+    wahr(!/printerSettings/.test(ct), `${wo}: Inhaltstyp der Druckereinstellungen`);
+    for (const n of Object.keys(zip.files).filter((n) => /^xl\/worksheets\/sheet\d+\.xml$/.test(n))) {
+      wahr(!/<pageSetup\b[^>]*\sr:id=/.test(await zip.file(n)!.async("string")), `${wo}: pageSetup verweist noch auf Druckereinstellungen (${n})`);
+    }
+  };
+  const original = await JSZip.loadAsync(Buffer.from(await v.ladeDatei(), "base64"));
+  await pruefePaket(original, "eingebettet");
+  const kern = await original.file("docProps/core.xml")!.async("string");
+  gleich(/<dc:creator>([^<]*)<\/dc:creator>/.exec(kern)?.[1] ?? "", "", "eingebettet: Ersteller");
+  gleich(/<cp:lastModifiedBy>([^<]*)<\/cp:lastModifiedBy>/.exec(kern)?.[1] ?? "", "", "eingebettet: zuletzt geändert von");
+  for (const umfang of ["vorlage", "alle"] as const) {
+    const bytes = await erzeugeVorlagenDatei(laufend, felder, umfang, v.id);
+    await pruefePaket(await JSZip.loadAsync(bytes), `Ausgabe (${umfang})`);
+  }
+});
+
 pruefe("jede Eingabezelle der Vorlage hat eine Kategorie – und umgekehrt", async () => {
   // Zaehlpruefung gegen das haeufigste Versagen dieses Projekts: eine Liste,
   // die jemand pflegen muss. Eine Zelle ohne Kategorie bliebe leer -- und eine

@@ -10,6 +10,41 @@ nicht die Beweggründe dahinter.
 
 ---
 
+## 2026-10-30 — v0.9.87: Namen und Gerätedaten aus den eingebetteten Vorlagen entfernt
+
+Befund der Datenschutz-Prüfung, von mir nachgeprüft: Die drei eingebetteten Vorlagenpakete trugen die
+Dokumenteigenschaften und, in zwei Paketen, die Druckereinstellungen der Quelldateien. Dekodiert (JSZip):
+
+- `dc:creator` und `cp:lastModifiedBy` mit Klarnamen bzw. Benutzernamen von Kolleginnen/Kollegen (alle drei Pakete),
+  `cp:lastPrinted` (alle drei).
+- `xl/printerSettings/printerSettings1.bin` (APA und Team): Druckername, Windows-Benutzername, Rechnername.
+
+Weg zum Empfänger: `fuellePaket` ersetzte nur Titel, Betreff, Beschreibung, `lastModifiedBy` und Firma. Ersteller,
+„zuletzt gedruckt“ und die Binärdatei gingen in JEDE „Nur Vorlage“-Datei an die Vertriebsleitung; die Blobs liegen
+zudem in den Chunks der öffentlichen Seite. Der Wächter prüfte nur auf `absPath|AppData|Users\` und erlaubte
+`core.xml` ausdrücklich. Im Git-Verlauf liegen keine .xlsx-Quellen (geprüft vom Datenschutz-Agenten).
+
+- `scripts/vorlage-saeubern.ts` (neu): `saeubereVorlage(zip)` leert Ersteller und „zuletzt gespeichert von“,
+  entfernt „zuletzt gedruckt“, `Manager`, `xl/printerSettings/*` samt Beziehung, Inhaltstyp und `r:id` an
+  `pageSetup`. Papierformat, Ausrichtung und Auflösung bleiben in `pageSetup`. Idempotent.
+- `scripts/vorlage-einbetten.ts` ruft sie auf: Künftig eingebettete Vorlagen sind sauber.
+- Die drei vorhandenen Blobs einmalig mit einem Wegwerf-Skript neu geschrieben (die Quellen liegen nicht vor).
+  Dasselbe Skript hat danach alle Teile jedes Pakets auf bekannte Namen/Gerätenamen durchsucht und wäre bei einem
+  Treffer abgebrochen; es lief durch und wurde gelöscht.
+- `vorlageExport.ts`: ExcelJS schrieb im Pfad „Alle Blätter“ (und im Stundenzettel) „Unknown“ als Ersteller. Jetzt
+  „RV Mobil“, wie bei „Nur Vorlage“ als Bearbeiter.
+- Wächter nach KLASSE, nicht nach Namen (ein Wächter mit Namen trüge sie selbst wieder in den Quelltext):
+  `vorlage.ts` prüft je Vorlage das eingebettete Paket UND beide Ausgaben (`vorlage`, `alle`); `vorlage-saeubern.ts`
+  prüft das Werkzeug an einem erfundenen Paket.
+
+Prüffälle: 426 → 435. Gegen die alten Blobs schlagen die drei neuen Wächter an (3 von 435 rot).
+
+Folge für die Doku: Das Paket ist nicht mehr „Byte für Byte das Original plus Werte“, sondern das Original minus
+Person/Drucker. Das Originalformular, die Zellen und die Seiteneinrichtung sind unverändert; Excel verwendet beim
+Drucken den Standarddrucker des Empfängers. Auf echten Geräten und in Excel selbst nicht geöffnet.
+
+---
+
 ## 2026-10-30 — v0.9.86: Der Eingang für fremde Daten prüft, was später benutzt wird
 
 Gleiche Prüfrunde wie 0.9.85. Alle Lücken unten hat ein Verifizierer mit echten Skripten nachgestellt: Das Paket

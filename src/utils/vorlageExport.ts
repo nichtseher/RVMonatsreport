@@ -314,6 +314,9 @@ export const erzeugeVorlagenDatei = async (
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(paket.buffer.slice(paket.byteOffset, paket.byteOffset + paket.byteLength) as ArrayBuffer);
+  // ExcelJS schreibt sonst "Unknown" als Ersteller; "Nur Vorlage" traegt bereits "RV Mobil" als Bearbeiter.
+  wb.creator = "RV Mobil";
+  wb.lastModifiedBy = "RV Mobil";
 
   baueZusatzBlatt(wb, data, felder, belegteFelder, wert, vorlage);
   if (mitZeitenblatt) {
@@ -353,6 +356,8 @@ export const erzeugeZeitenDatei = async (
 
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
+  wb.creator = "RV Mobil";
+  wb.lastModifiedBy = "RV Mobil";
 
   baueZeitenBlatt(wb, data, {
     blattName: "Arbeitszeiten",
