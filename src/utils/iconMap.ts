@@ -98,5 +98,8 @@ export const ICON_KARTE: Record<string, any> = {
 
 export const getIconForString = (iconString: string | undefined) => {
   if (!iconString) return null;
-  return ICON_KARTE[iconString] || null;
+  // Nur eigene Eintraege: "constructor" oder "toString" aus einem fremden Paket
+  // lieferten sonst eine Funktion, die React als Komponente rendert -- ein Absturz,
+  // der ueber den gespeicherten Kategoriesatz bei jedem Start wiederkehrte.
+  return Object.prototype.hasOwnProperty.call(ICON_KARTE, iconString) ? ICON_KARTE[iconString] : null;
 };

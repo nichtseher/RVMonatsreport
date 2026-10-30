@@ -63,6 +63,14 @@ export function ChangelogModal({ onClose }: ChangelogModalProps) {
 
       <div className="space-y-6">
         {/* Eine Zeile je Kategorie (Regel seit 0.9.40): nichts, was man neu tun oder wissen muss. */}
+        <Eintrag nr="0.9.86" titel="Wartung" symbol={ShieldCheck}>
+          <li>
+            Daten von einem anderen Gerät oder aus einer Sicherung werden strenger geprüft, bevor die App sie übernimmt:
+            Beschädigte Angaben in Schichten, Kategorien und Zeitpunkten werden abgelehnt, und eine Excel-Datei übernimmt
+            aus Schichten nur noch Text und Zahlen. Aussehen und Bedienung bleiben gleich.
+          </li>
+        </Eintrag>
+
         <Eintrag nr="0.9.85" titel="Fehlerbehebungen" symbol={Bug}>
           <li>
             Die Stundensumme in Analyse und Zielbalken zählt Urlaubs- und Krankheitstage nicht mehr mit. Zähler mit
@@ -135,14 +143,6 @@ export function ChangelogModal({ onClose }: ChangelogModalProps) {
             Beim Abgleich zweier Geräte zählen die Stunden und Arbeitstage jetzt beide Schichten. Eine gerettete
             Eingabe nach einem Absturz bleibt erhalten, bis sie sicher gespeichert ist. Die Rückfrage „Vorlage laden?“
             warnt deutlicher, und der Schalter für die Monatsziele zeigt beim Tastaturbedienen den Fokus.
-          </li>
-        </Eintrag>
-
-        {/* Eine Zeile: Wartung, nichts Neues zu tun oder zu wissen (Regel seit 0.9.40). */}
-        <Eintrag nr="0.9.76" titel="Wartung" symbol={ShieldCheck}>
-          <li>
-            Die App lädt für Geräte-Sync, Datensicherung und diese Liste weniger Daten nach. Die Einblendungen in
-            Geräte-Sync und Datensicherung folgen jetzt der Systemeinstellung zum Reduzieren von Bewegung.
           </li>
         </Eintrag>
 

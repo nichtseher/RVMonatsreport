@@ -120,3 +120,40 @@ pruefe("Umlaute überleben den Umlauf", async () => {
   wahr(text.includes("AUßENDIENST"), "Titelzeile verändert");
   wahr(text.includes("Anteil Büro (h)"), "Spaltenkopf verändert");
 });
+
+pruefe("fremde Werte in Schichten werden nie zur Formel (0.9.85)", async () => {
+  /*
+    ExcelJS macht aus einem Objekt { formula } eine Formelzelle. Ein praeparierter
+    Sync-Code konnte so HYPERLINK oder WEBSERVICE in die Datei schreiben, die an die
+    Vertriebsleitung geht. Der Ausgang laesst nur Text und Zahlen durch -- auch dann,
+    wenn ein Wert am Eingang vorbeikommt.
+  */
+  const fremd = [
+    {
+      ...schichten[0],
+      id: "x",
+      notes: { formula: 'HYPERLINK("http://example.invalid","klick")' },
+      clockIn: { formula: "1+1" },
+      breakMinutes: "30",
+      officeHours: { formula: "2+2" },
+      fieldHours: Infinity,
+    },
+  ] as unknown as typeof schichten;
+  const r = await erzeugeZeitenDatei({ ...laufend, timeLogs: fremd }, false);
+  wahr(r !== null);
+  const text = await alsText(r!.wbout);
+  wahr(!text.includes("HYPERLINK"), "Formel aus den Notizen übernommen");
+  wahr(!text.includes('"formula":"1+1"') && !text.includes('"formula":"2+2"'), "Formel aus einem Feld übernommen");
+  // Die einzigen Formeln sind die drei gewollten Summen.
+  gleich((text.match(/"formula"/g) || []).length, 3);
+});
+
+pruefe("ein Text mit führendem = bleibt in der Datei ein Text (0.9.85)", async () => {
+  const r = await erzeugeZeitenDatei(
+    { ...laufend, timeLogs: [{ ...schichten[0], id: "t", notes: "=1+1" }] },
+    false,
+  );
+  const text = await alsText(r!.wbout);
+  wahr(text.includes('"=1+1"'), "Text verändert");
+  gleich((text.match(/"formula"/g) || []).length, 3);
+});

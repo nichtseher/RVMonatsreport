@@ -149,6 +149,9 @@ export function mergeValues(
   ]);
 
   ids.forEach((id) => {
+    // "__proto__" als Zaehlerkennung ist nie echt (das Schema lehnt es ab); hier nur
+    // als zweiter Riegel, damit eine Zuweisung nie den Prototyp eines Objekts setzt.
+    if (id === "__proto__") return;
     const gewinner = gewinnerVon(a, b, id);
     values[id] = gewinner.values[id];
     // Immer einen Stempel setzen -- nach dem Zusammenführen ist die Liste

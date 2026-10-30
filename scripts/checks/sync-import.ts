@@ -338,3 +338,105 @@ pruefe("Kanal-Rahmen: NaN, Bruchzahlen, Text, negative und zu große Werte werde
     gleich(kanalTeilGueltig(msg), false);
   }
 });
+
+// ---------------------------------------------------------------------------
+// Härtung des Eingangs (0.9.85). Alle Pakete unten waren bis 0.9.84 "ok": true
+// und wurden einzeln mit Skripten nachgestellt: NaN in std_buero, TypeError bei
+// fieldsSnapshot, Formelzelle im Export, ersetzter Prototyp einer Stempelliste.
+// ---------------------------------------------------------------------------
+gruppe("Struktur-Prüfung: Schichtfelder, Kategoriesatz, Zeitstempel (0.9.85)");
+
+const mitMonat = (teil: Record<string, unknown>) => ({
+  ...gueltigesPaket,
+  history: { "2026-08": { ...gueltigesPaket.history["2026-08"], ...teil } },
+});
+const schichtMit = (teil: Record<string, unknown>) =>
+  mitMonat({ timeLogs: [{ id: "a", date: "2026-08-03", duration: 7.5, ...teil }] });
+const abgelehnt = (paket: unknown) => gleich(pruefeSyncPaket(paket).ok, false);
+
+pruefe("eine Schicht mit nur Kennung, Datum und Dauer bleibt gültig (ältere Fassungen)", () => {
+  gleich(pruefeSyncPaket(schichtMit({})).ok, true);
+});
+
+pruefe("eine vollständige Schicht bleibt gültig", () => {
+  const voll = {
+    clockIn: "08:00", clockOut: "16:00", breakMinutes: 30, officeRatio: 0.5,
+    officeHours: 3.75, fieldHours: 3.75, notes: "Messe",
+  };
+  gleich(pruefeSyncPaket(schichtMit(voll)).ok, true);
+  gleich(pruefeSyncPaket(schichtMit({ ...voll, notes: undefined })).ok, true);
+});
+
+pruefe("Zahlenfelder einer Schicht müssen endliche Zahlen sein", () => {
+  for (const feld of ["breakMinutes", "officeRatio", "officeHours", "fieldHours"]) {
+    abgelehnt(schichtMit({ [feld]: "abc" }));
+    abgelehnt(schichtMit({ [feld]: null }));
+    abgelehnt(schichtMit({ [feld]: { formula: "1+1" } }));
+  }
+  // 1e999 steht als gültiges JSON da und liest sich als Infinity.
+  abgelehnt(JSON.parse(JSON.stringify(schichtMit({})).replace('"duration":7.5', '"duration":1e999')));
+});
+
+pruefe("Textfelder einer Schicht müssen Text sein: Formel-Objekt, Zahl und Liste werden abgelehnt", () => {
+  abgelehnt(schichtMit({ notes: { formula: 'HYPERLINK("http://example.invalid","x")' } }));
+  abgelehnt(schichtMit({ notes: 5 }));
+  abgelehnt(schichtMit({ clockIn: 800 }));
+  abgelehnt(schichtMit({ clockOut: ["16:00"] }));
+});
+
+pruefe("ein Text wie =1+1 bleibt als Notiz erlaubt (er wird nie zur Formel)", () => {
+  gleich(pruefeSyncPaket(schichtMit({ notes: "=1+1" })).ok, true);
+});
+
+pruefe("der Kategoriesatz eines Archiv-Eintrags (fieldsSnapshot) wird geprüft", () => {
+  abgelehnt(mitMonat({ fieldsSnapshot: "kaputt" }));
+  abgelehnt(mitMonat({ fieldsSnapshot: { s1: "x", s2: [], s3: [], s4: [] } }));
+  abgelehnt(mitMonat({ fieldsSnapshot: { s1: [] } }));
+  gleich(pruefeSyncPaket(mitMonat({ fieldsSnapshot: gueltigesPaket.appFields })).ok, true);
+  gleich(pruefeSyncPaket(mitMonat({ fieldsSnapshot: undefined })).ok, true);
+});
+
+pruefe("Kategorien: Symbol, Farbe und Schrittweite müssen die richtige Form haben", () => {
+  const mitFeld = (feld: Record<string, unknown>) => ({
+    ...gueltigesPaket,
+    appFields: { ...gueltigesPaket.appFields, s1: [{ id: "x", label: "X", step: 1, ...feld }] },
+  });
+  gleich(pruefeSyncPaket(mitFeld({ icon: "⭐", farbe: "#aabbcc" })).ok, true);
+  abgelehnt(mitFeld({ icon: 5 }));
+  abgelehnt(mitFeld({ farbe: {} }));
+  abgelehnt(mitFeld({ step: "1" }));
+  abgelehnt(mitFeld({ step: Infinity }));
+  abgelehnt(mitFeld({ id: "__proto__" }));
+});
+
+pruefe("Zeitpunkte: savedAt, sentAt und die Stempelliste müssen Text sein", () => {
+  abgelehnt(mitMonat({ savedAt: { o: 1 } }));
+  abgelehnt(mitMonat({ sentAt: 5 }));
+  abgelehnt(mitMonat({ valuesUpdatedAt: "x" }));
+  abgelehnt(mitMonat({ valuesUpdatedAt: { vf_schule: { a: 1 } } }));
+  gleich(pruefeSyncPaket(mitMonat({ valuesUpdatedAt: { vf_schule: "2026-08-31T10:00:00.000Z" } })).ok, true);
+});
+
+pruefe("__proto__, constructor und prototype als Schlüssel werden abgelehnt", () => {
+  // Nur über JSON.parse entsteht "__proto__" als EIGENER Schlüssel, wie in einem fremden Paket.
+  const monat = JSON.stringify(gueltigesPaket.history["2026-08"]);
+  for (const schluessel of ["__proto__", "constructor", "prototype"]) {
+    const werte = JSON.parse(`{"${schluessel}": 5}`);
+    abgelehnt(mitMonat({ values: werte }));
+    abgelehnt(mitMonat({ valuesUpdatedAt: JSON.parse(`{"${schluessel}": "2026-08-31T10:00:00.000Z"}`) }));
+    abgelehnt(mitMonat({ geloeschteSchichten: JSON.parse(`{"${schluessel}": "2026-08-31T10:00:00.000Z"}`) }));
+    wahr(monat.length > 0, "Ausgangspaket vorhanden");
+  }
+  abgelehnt({ ...gueltigesPaket, reportData: { ...gueltigesPaket.reportData, values: JSON.parse('{"__proto__": 1}') } });
+});
+
+gruppe("Ausgang und Anzeige gegen fremde Werte (0.9.85)");
+
+const { getIconForString } = await import("../../src/utils/iconMap");
+
+pruefe("ein Symbolname aus dem Prototyp liefert keine Komponente", () => {
+  for (const name of ["constructor", "toString", "__proto__", "hasOwnProperty", "valueOf"]) {
+    gleich(getIconForString(name), null);
+  }
+  wahr(getIconForString("⭐") !== null, "ein echtes Symbol wird weiter gefunden");
+});

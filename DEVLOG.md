@@ -10,6 +10,35 @@ nicht die Beweggründe dahinter.
 
 ---
 
+## 2026-10-30 — v0.9.86: Der Eingang für fremde Daten prüft, was später benutzt wird
+
+Gleiche Prüfrunde wie 0.9.85. Alle Lücken unten hat ein Verifizierer mit echten Skripten nachgestellt: Das Paket
+wurde als `ok: true` angenommen und richtete danach etwas an.
+
+- **Schichten** (`syncSchema.ts`): Bisher nur `id`, `date`, `duration` geprüft. Jetzt zusätzlich `breakMinutes`,
+  `officeRatio`, `officeHours`, `fieldHours` (endliche Zahl, falls vorhanden) und `clockIn`, `clockOut`, `notes`
+  (Text, falls vorhanden). Fehlende Felder bleiben gültig (ältere Fassungen). Folge vorher: `officeHours: "abc"` →
+  `std_buero = NaN`, beim Weiterschicken `null`, die Gegenstelle lehnte ab und der Live-Abgleich stand still.
+- **Formel-Einschleusung** (`vorlageExport.ts`): `notes: { formula: ... }` wurde im Stundenzettel zur echten Formelzelle
+  (`<f>HYPERLINK(...)</f>`, im XML nachgewiesen). Jetzt lässt der Ausgang nur Text und Zahlen durch (`alsText`,
+  `alsZahl`), zusätzlich zur Prüfung am Eingang. Ein Text wie `=1+1` bleibt ein Text.
+- **Kategoriesatz** (`fieldsSnapshot`): wurde nie geprüft; `"kaputt"` führte beim Öffnen des Monats in
+  `anVorlage` zu `TypeError: Cannot read properties of undefined (reading 'some')`, also in die Fehlerseite.
+  Jetzt wie `appFields` geprüft, dazu Symbol, Farbe (Text) und Schrittweite (endliche Zahl).
+- **Zeitpunkte:** `savedAt`, `sentAt`, `sentUpdatedAt` und die Werte von `valuesUpdatedAt` müssen Text sein.
+  Ein Objekt als Stempel ersetzte beim Zusammenführen den Prototyp der Stempelliste (`merge.ts`, reproduziert;
+  `Object.prototype` blieb unberührt).
+- **`__proto__`, `constructor`, `prototype`** als Schlüssel von Zählern, Stempeln, Löschmarken und Kategorien
+  werden abgelehnt; `mergeValues` überspringt `__proto__` zusätzlich.
+- **Symbolnamen** (`iconMap.ts`): `getIconForString("constructor")` lieferte eine Funktion, die React als
+  Komponente rendert — ein Absturz, der über den gespeicherten Kategoriesatz bei jedem Start wiederkam. Jetzt nur
+  eigene Einträge.
+
+Prüffälle: 414 → 426. Die neuen Fälle wurden gegen den alten Stand laufen gelassen: 8 von 12 schlagen dort an
+(die übrigen vier prüfen, dass Gültiges gültig bleibt). Nicht im Browser gesehen; `check:ui` folgt nach Paket 5.
+
+---
+
 ## 2026-10-30 — v0.9.85: Fünf Zahlenfehler im Bericht (Prüfrunde mit neun Agenten)
 
 Anlass: Eine Prüfrunde mit neun Prüf-Agenten (Barrierefreiheit, Sync, Datenschutz, Sicherheit, Tests,

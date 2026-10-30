@@ -71,6 +71,11 @@ const alleFelder = (felder: SectionsConfig): FieldConfig[] => [
 export type BlattUmfang = "vorlage" | "alle";
 
 /** Die ersten sieben Spalten des Schichtenblatts -- auf beiden Wegen gleich. */
+/** Zellwert als Text -- alles, was kein Text ist (auch ein Objekt mit "formula"), wird leer. */
+const alsText = (v: unknown): string => (typeof v === "string" ? v : "");
+/** Zellwert als Zahl -- alles, was keine endliche Zahl ist, wird 0. */
+const alsZahl = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+
 const ZEITEN_SPALTEN = [
   "Datum",
   "Kommen",
@@ -126,17 +131,27 @@ const baueZeitenBlatt = (
   kopf.font = { bold: true };
 
   const ersteZeile = blatt.rowCount + 1;
+  /*
+    Nur Text und Zahlen in die Zellen. ExcelJS macht aus einem Objekt
+    `{ formula: "..." }` eine echte Formelzelle (HYPERLINK, WEBSERVICE): Ein
+    praeparierter Sync-Code oder eine praeparierte Sicherungsdatei konnte so eine
+    Formel in die Datei schreiben, die an die Vertriebsleitung geht
+    (reproduziert, 0.9.85). Ein Text wie "=1+1" bleibt dagegen ein Text. Die
+    Pruefung beim Einlesen (`syncSchema.ts`) schliesst das Loch schon dort; das
+    hier sichert den Ausgang ab, falls je ein Weg am Eingang vorbeifuehrt.
+  */
   schichten.forEach((s) => {
-    const [j, m, t] = s.date.split("-");
+    const datum = alsText(s.date);
+    const [j, m, t] = datum.split("-");
     blatt.addRow([
-      j && m && t ? `${t}.${m}.${j}` : s.date,
-      s.clockIn,
-      s.clockOut,
-      s.breakMinutes,
-      s.duration,
-      s.officeHours,
-      s.fieldHours,
-      s.notes || "",
+      j && m && t ? `${t}.${m}.${j}` : datum,
+      alsText(s.clockIn),
+      alsText(s.clockOut),
+      alsZahl(s.breakMinutes),
+      alsZahl(s.duration),
+      alsZahl(s.officeHours),
+      alsZahl(s.fieldHours),
+      alsText(s.notes),
     ]);
   });
   const letzteZeile = blatt.rowCount;

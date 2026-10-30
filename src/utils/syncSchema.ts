@@ -57,12 +57,44 @@ const istObjekt = (w: unknown): w is Record<string, unknown> =>
 
 const MONAT = /^\d{4}-\d{2}$/;
 
+/*
+  Schluessel, die in einem Objekt aus fremder Hand nichts zu suchen haben. Ein
+  `__proto__` als Zaehlerkennung oder als Schluessel eines Zeitstempel-Objekts
+  setzt bei der Zuweisung im Zusammenfuehren den Prototyp dieses einen Objekts
+  (reproduziert, 0.9.85). `Object.prototype` selbst blieb unberuehrt -- es gab keine
+  globale Verschmutzung, aber auch keinen Grund, so ein Paket anzunehmen.
+*/
+const GEFAEHRLICH = new Set(["__proto__", "constructor", "prototype"]);
+
+const endlicheZahl = (w: unknown): boolean => typeof w === "number" && Number.isFinite(w);
+
 function feldListePruefen(liste: unknown, bereich: string): string | null {
   if (!Array.isArray(liste)) return `Der Bereich ${bereich} der Kategorien fehlt oder ist beschädigt.`;
   for (const feld of liste) {
     if (!istObjekt(feld) || typeof feld.id !== "string" || typeof feld.label !== "string") {
       return `Eine Kategorie in Bereich ${bereich} ist unvollständig.`;
     }
+    if (GEFAEHRLICH.has(feld.id)) return `Eine Kategorie in Bereich ${bereich} hat eine ungültige Kennung.`;
+    // Symbol, Farbe, Schrittweite: wenn vorhanden, dann in der richtigen Form. Ein Symbol
+    // wie "constructor" oder eine Schrittweite als Text liesse die Anzeige abstuerzen.
+    for (const eigenschaft of ["icon", "farbe"]) {
+      if (feld[eigenschaft] !== undefined && typeof feld[eigenschaft] !== "string") {
+        return `Die Eigenschaft „${eigenschaft}“ einer Kategorie in Bereich ${bereich} ist kein Text.`;
+      }
+    }
+    if (feld.step !== undefined && !endlicheZahl(feld.step)) {
+      return `Die Schrittweite einer Kategorie in Bereich ${bereich} ist keine Zahl.`;
+    }
+  }
+  return null;
+}
+
+/** Kategoriesatz (s1 bis s4) eines Archiv-Eintrags: Schnappschuss der Felder zum Speicherzeitpunkt. */
+function kategorieSatzPruefen(satz: unknown, wo: string): string | null {
+  if (!istObjekt(satz)) return `Der Kategoriesatz ${wo} ist beschädigt.`;
+  for (const bereich of ["s1", "s2", "s3", "s4"] as const) {
+    const fehler = feldListePruefen(satz[bereich], bereich);
+    if (fehler) return `${fehler} (${wo})`;
   }
   return null;
 }
@@ -96,6 +128,22 @@ function schichtenPruefen(schichten: unknown, wo: string): string | null {
     if (typeof schicht.duration !== "number") {
       return `Einer Schicht ${wo} fehlt die Dauer.`;
     }
+    /*
+      Die uebrigen Felder (ab 0.9.85): ein Zusatzfeld ist erlaubt, ein vorhandenes
+      muss aber die richtige Form haben. `officeHours: "abc"` machte `std_buero` zu
+      NaN und blockierte den Live-Abgleich still; `notes: { formula: ... }` wurde im
+      Export zu einer Excel-Formel. Fehlende Felder bleiben gueltig (aeltere Fassungen).
+    */
+    for (const zahl of ["duration", "breakMinutes", "officeRatio", "officeHours", "fieldHours"]) {
+      if (schicht[zahl] !== undefined && !endlicheZahl(schicht[zahl])) {
+        return `Das Feld „${zahl}“ einer Schicht ${wo} ist keine gültige Zahl.`;
+      }
+    }
+    for (const text of ["clockIn", "clockOut", "notes"]) {
+      if (schicht[text] !== undefined && schicht[text] !== null && typeof schicht[text] !== "string") {
+        return `Das Feld „${text}“ einer Schicht ${wo} ist kein Text.`;
+      }
+    }
   }
   return null;
 }
@@ -111,6 +159,7 @@ function schichtenPruefen(schichten: unknown, wo: string): string | null {
 function markenPruefen(marken: unknown, wo: string, nurMonate = false): string | null {
   if (!istObjekt(marken)) return `Die Löschmarken ${wo} sind beschädigt.`;
   for (const [schluessel, zeit] of Object.entries(marken)) {
+    if (GEFAEHRLICH.has(schluessel)) return `Eine Löschmarke ${wo} hat einen ungültigen Schlüssel.`;
     if (nurMonate && !MONAT.test(schluessel)) {
       return `Eine Löschmarke ${wo} nennt „${schluessel}“ statt eines Monats im Format JJJJ-MM.`;
     }
@@ -134,6 +183,29 @@ function monatsZusaetzePruefen(datensatz: Record<string, unknown>, wo: string): 
       return `Der Änderungszeitpunkt „${feld}“ ${wo} ist kein Text.`;
     }
   }
+  // Zeitpunkte und Zeitstempel-Listen: Text bzw. Objekt aus Texten. `savedAt` als Objekt
+  // wanderte unbeanstandet bis in das Archiv; ein Objekt als Zeitstempel eines Zaehlers
+  // ersetzte beim Zusammenfuehren den Prototyp der Stempelliste (0.9.85).
+  for (const feld of ["savedAt", "sentAt", "sentUpdatedAt"]) {
+    if (datensatz[feld] !== undefined && datensatz[feld] !== null && typeof datensatz[feld] !== "string") {
+      return `Der Zeitpunkt „${feld}“ ${wo} ist kein Text.`;
+    }
+  }
+  if (datensatz.valuesUpdatedAt !== undefined && datensatz.valuesUpdatedAt !== null) {
+    const stempel = datensatz.valuesUpdatedAt;
+    if (!istObjekt(stempel)) return `Die Änderungszeitpunkte der Zähler ${wo} sind beschädigt.`;
+    for (const [id, zeit] of Object.entries(stempel)) {
+      if (GEFAEHRLICH.has(id) || typeof zeit !== "string") {
+        return `Der Änderungszeitpunkt des Zählers „${id}“ ${wo} ist ungültig.`;
+      }
+    }
+  }
+  // Der Kategoriesatz, den ein Monat beim Speichern trug: Beim Oeffnen des Monats
+  // wird er zum Kategoriesatz der App. "kaputt" fuehrte dort in die Fehlerseite.
+  if (datensatz.fieldsSnapshot !== undefined && datensatz.fieldsSnapshot !== null) {
+    const fehler = kategorieSatzPruefen(datensatz.fieldsSnapshot, wo);
+    if (fehler) return fehler;
+  }
   if (datensatz.geloeschteSchichten !== undefined) {
     return markenPruefen(datensatz.geloeschteSchichten, `der Schichten ${wo}`);
   }
@@ -143,6 +215,7 @@ function monatsZusaetzePruefen(datensatz: Record<string, unknown>, wo: string): 
 function werteObjektPruefen(werte: unknown, wo: string): string | null {
   if (!istObjekt(werte)) return `Die Zählerstände ${wo} fehlen oder sind beschädigt.`;
   for (const [id, wert] of Object.entries(werte)) {
+    if (GEFAEHRLICH.has(id)) return `Der Zählerstand „${id}“ ${wo} hat eine ungültige Kennung.`;
     if (wert !== "" && typeof wert !== "number") {
       return `Der Zählerstand „${id}“ ${wo} ist keine Zahl.`;
     }
