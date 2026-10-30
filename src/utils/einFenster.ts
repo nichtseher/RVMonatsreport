@@ -20,6 +20,7 @@
  * Ereignis sorgt nur dafür, dass der Hinweis sofort erscheint und nicht erst
  * beim nächsten Schreibversuch.
  */
+import { loeschvorgangLaeuft } from "./allesLoeschen";
 
 const SCHLUESSEL = "aussendienst_pwa_aktives_fenster";
 
@@ -73,6 +74,8 @@ export function uebernehmen() {
  * ihn sich -- sonst schriebe nach dem Leeren niemand mehr.
  */
 export function darfSchreiben(): boolean {
+  // Waehrend "Alle Daten loeschen" schreibt niemand mehr (siehe allesLoeschen.ts).
+  if (loeschvorgangLaeuft()) return false;
   const inhaber = liesInhaber();
   if (inhaber === null) {
     uebernehmen();
@@ -94,9 +97,22 @@ export function istFensterAktiv(): boolean {
   return aktiv;
 }
 
-if (typeof window !== "undefined") {
+// `addEventListener` gibt es nicht ueberall: Die Pruefungen (Node) setzen `window` auf `globalThis`.
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
   window.addEventListener("storage", (e) => {
-    if (e.key === SCHLUESSEL || e.key === null) darfSchreiben();
+    /*
+      `key === null`: Ein ANDERES Fenster hat den ganzen Speicher geleert
+      ("Alle Daten loeschen" oder der Absturzbildschirm). Dieses Fenster hielt bisher
+      den alten Stand im Speicher, fand keinen Inhaber vor, nahm sich die Schreibrechte
+      und schrieb den alten Stand zurueck -- das Loeschen war rueckgaengig (0.9.87).
+      Jetzt laedt es neu und beginnt leer.
+    */
+    if (e.key === null && e.storageArea === window.localStorage) {
+      window.location.reload();
+      return;
+    }
+    if (e.key === SCHLUESSEL) darfSchreiben();
   });
-  uebernehmen();
 }
+
+if (typeof window !== "undefined") uebernehmen();

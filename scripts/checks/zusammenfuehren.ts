@@ -6,6 +6,8 @@ import {
   mergeFields,
   mergeHistories,
   mergeLoeschmarken,
+  zaehleVerworfenes,
+  beschreibeVerworfenes,
 } from "../../src/utils/merge";
 import { stableStringify } from "../../src/utils/stableJson";
 import type {
@@ -574,4 +576,66 @@ pruefe("Summen: zwei Schichten am selben Tag sind ein Arbeitstag (0.9.85)", () =
   gleich(stableStringify(y.values), stableStringify(e.values));
   const nochmal = mergeHistories({ "2026-08": e }, { "2026-08": nurC })["2026-08"];
   gleich(stableStringify(nochmal.values), stableStringify(e.values));
+});
+
+// ---------------------------------------------------------------------------
+// Was das Zusammenführen wegen Löschmarken NICHT übernimmt, muss der Nutzer
+// erfahren (0.9.87). Bis dahin lautete die Meldung beim Einspielen einer Sicherung
+// "eingespielt und zusammengeführt", auch wenn der versehentlich gelöschte Monat
+// aus der Sicherung deshalb wegfiel (reproduziert).
+// ---------------------------------------------------------------------------
+gruppe("Zusammenführen: Meldung über nicht Übernommenes (0.9.87)");
+
+pruefe("Sicherung nach Löschung: der verworfene Monat wird gezählt und beschrieben", () => {
+  const lokal = stand({}, null, { "2026-08": DIENSTAG });
+  const sicherung = { appFields: felder, history: { "2026-08": august } }; // savedAt MONTAG, vor der Marke
+  const e = mergeSyncPayload(lokal, sicherung, JETZT);
+  gleich(Object.keys(e.history), []);
+  const z = zaehleVerworfenes(sicherung, e);
+  gleich(z, { monate: 1, schichten: 0 });
+  const text = beschreibeVerworfenes(z);
+  gleich(text.includes("1 Monat."), true, text);
+  gleich(text.includes("ersetzen"), true, "Hinweis auf den Weg zurück fehlt");
+});
+
+pruefe("ein nach der Löschung bearbeiteter Monat wird übernommen und nicht gemeldet", () => {
+  const neuer = satz({ month: "2026-08", values: { vf_schule: 3 }, savedAt: JETZT });
+  const sicherung = { appFields: felder, history: { "2026-08": neuer } };
+  const e = mergeSyncPayload(stand({}, null, { "2026-08": DIENSTAG }), sicherung, JETZT);
+  gleich(Object.keys(e.history), ["2026-08"]);
+  gleich(beschreibeVerworfenes(zaehleVerworfenes(sicherung, e)), "");
+});
+
+pruefe("gelöschte Schichten aus der Sicherung werden gezählt, die übrigen bleiben", () => {
+  const lokal = satz({ timeLogs: [], geloeschteSchichten: { l1: DIENSTAG, l2: DIENSTAG }, savedAt: DIENSTAG });
+  const sicherungSatz = satz({ timeLogs: [schicht("l1"), schicht("l2", "2026-10-02"), schicht("l3", "2026-10-03")] });
+  const sicherung = { appFields: felder, history: { "2026-10": sicherungSatz } };
+  const e = mergeSyncPayload(stand({ "2026-10": lokal }, null), sicherung, JETZT);
+  gleich(e.history["2026-10"].timeLogs?.map((l) => l.id), ["l3"]);
+  gleich(zaehleVerworfenes(sicherung, e), { monate: 0, schichten: 2 });
+});
+
+pruefe("Einzahl und Mehrzahl, beides zusammen, und nichts ergibt keinen Text", () => {
+  gleich(beschreibeVerworfenes({ monate: 0, schichten: 0 }), "");
+  const eins = beschreibeVerworfenes({ monate: 1, schichten: 1 });
+  gleich(eins.includes("1 Monat und 1 Schicht."), true, eins);
+  const viele = beschreibeVerworfenes({ monate: 2, schichten: 3 });
+  gleich(viele.includes("2 Monate und 3 Schichten."), true, viele);
+  const nurSchichten = beschreibeVerworfenes({ monate: 0, schichten: 4 });
+  gleich(nurSchichten.includes("4 Schichten."), true, nurSchichten);
+  gleich(nurSchichten.includes("Monat"), false, nurSchichten);
+});
+
+pruefe("der laufende Monat der Quelle zählt nur, wenn er etwas enthält", () => {
+  const mitInhalt = { appFields: felder, history: {}, reportData: lauf({ month: "2026-09", values: { vf_schule: 2 } }) };
+  const leer = { appFields: felder, history: {}, reportData: lauf({ month: "2026-09" }) };
+  const lokal = stand({}, null, { "2026-09": DIENSTAG });
+  gleich(zaehleVerworfenes(mitInhalt, mergeSyncPayload(lokal, mitInhalt, JETZT)), { monate: 1, schichten: 0 });
+  gleich(zaehleVerworfenes(leer, mergeSyncPayload(lokal, leer, JETZT)), { monate: 0, schichten: 0 });
+});
+
+pruefe("ohne Löschmarken wird nichts gemeldet, auch bei vollem Archiv auf beiden Seiten", () => {
+  const sicherung = { appFields: felder, history: { "2026-08": august } };
+  const e = mergeSyncPayload(stand({ "2026-08": august }, null), sicherung, JETZT);
+  gleich(zaehleVerworfenes(sicherung, e), { monate: 0, schichten: 0 });
 });

@@ -63,6 +63,16 @@ export function ChangelogModal({ onClose }: ChangelogModalProps) {
 
       <div className="space-y-6">
         {/* Eine Zeile je Kategorie (Regel seit 0.9.40): nichts, was man neu tun oder wissen muss. */}
+        <Eintrag nr="0.9.88" titel="Fehlerbehebungen" symbol={Bug}>
+          <li>
+            Spielen Sie eine Datensicherung mit „zusammenführen“ ein, sagt die App jetzt, wenn Monate oder Schichten
+            nicht übernommen wurden, weil Sie sie auf diesem Gerät gelöscht haben – und wie Sie sie zurückholen
+            („ersetzen“). Nach „Alle Daten löschen“ schreibt die App nichts mehr zurück, auch nicht bei einer
+            laufenden Live-Verbindung oder einem zweiten offenen Fenster. Die Rückfrage dazu sagt ehrlicher, was
+            bestehen bleibt: Sicherungsdateien, schon gesendete Berichte und gekoppelte Geräte.
+          </li>
+        </Eintrag>
+
         <Eintrag nr="0.9.87" titel="Verbesserungen" symbol={Sparkles}>
           <li>
             Die Excel-Vorlage, die Sie an die Vertriebsleitung schicken, enthält keine Angaben mehr zu früheren
@@ -134,15 +144,6 @@ export function ChangelogModal({ onClose }: ChangelogModalProps) {
           <li>
             Die beiden Formulare der Stempeluhr („Ausstempeln“ und „Vergessene Schicht nachtragen“) teilen sich jetzt
             ihre Felder. Aussehen und Rechnung bleiben gleich, die Zeit-Ansicht lädt etwas weniger Daten nach.
-          </li>
-        </Eintrag>
-
-        <Eintrag nr="0.9.78" titel="Fehlerbehebungen" symbol={Bug}>
-          <li>
-            Eine Schicht wird nur noch in den Monat gebucht, zu dem ihr Datum gehört; zeigt der Bericht einen anderen
-            Monat, sagt die App das, und Ihre Eingaben bleiben erhalten. Die Live-Verbindung übersteht kurze Funklöcher
-            und gleicht danach weiter ab. Fehlt beim Löschen aller Daten ein Teil, meldet die App das ehrlich. Zwei
-            Tasten haben bessere Namen für Screenreader und Sprachsteuerung.
           </li>
         </Eintrag>
 

@@ -67,7 +67,8 @@ import {
 // Eine Quelle für die Monatsnamen: Dieselbe Funktion lag zuvor zusätzlich
 // hier und in HistoryModal.tsx -- drei Kopien, die auseinanderlaufen konnten.
 import { formatMonthGerman } from "./utils/dateUtils";
-import { subscribeLiveSync, getLiveSyncSnapshot } from "./utils/liveSync";
+import { subscribeLiveSync, getLiveSyncSnapshot, disconnectLiveSync } from "./utils/liveSync";
+import { beschreibeVerworfenes } from "./utils/merge";
 import A11yModal from "./components/A11yModal";
 import QuickEntryPanel from "./components/QuickEntryPanel";
 import MonatsKarte from "./components/MonatsKarte";
@@ -989,7 +990,7 @@ export default function App() {
     setConfirmRequest({
       title: "Wirklich alle Daten von diesem Gerät löschen?",
       message:
-        "Danach ist die App wie neu. Alles liegt nur auf diesem Gerät – es gibt keinen Server, von dem sich etwas zurückholen liesse.",
+        "Danach ist die App wie neu. Auf diesem Gerät lässt sich nichts zurückholen – es gibt keinen Server. Bereits erzeugte Sicherungsdateien, schon gesendete Berichte und andere gekoppelte Geräte bleiben unberührt.",
       details: [
         `Archiv: ${monate} ${monate === 1 ? "gespeicherter Monat" : "gespeicherte Monate"}`,
         `Erfasste Schichten: ${schichten}`,
@@ -1006,6 +1007,9 @@ export default function App() {
       },
       onConfirm: () => {
         void (async () => {
+          // Zuerst die Live-Verbindung trennen: Eine Nachricht des anderen Geraets haette
+          // sonst das Archiv in den Sekunden bis zum Neuladen zurueckgemerged (0.9.87).
+          disconnectLiveSync();
           try {
             await loescheAllesLokal();
           } catch (fehler) {
@@ -2659,16 +2663,27 @@ export default function App() {
                 // "Zusammenführen" auch hier möglich ist. Vorher rief diese
                 // Stelle direkt ersetzeGesamtstand -- eine per Datei
                 // übertragene Sicherung löschte damit den Stand des Zielgeräts.
-                const ok = handleSyncImport(dataStr, strategie, { silent: true });
+                /*
+                  Was beim Zusammenfuehren wegen Loeschmarken wegfiel, steht in der Meldung
+                  (0.9.87): Wer einen versehentlich geloeschten Monat aus der Sicherung
+                  zurueckholen wollte, bekam "eingespielt" gemeldet -- und der Monat blieb weg.
+                */
+                let hinweis = "";
+                const ok = handleSyncImport(dataStr, strategie, {
+                  silent: true,
+                  meldeVerworfenes: (v) => {
+                    hinweis = beschreibeVerworfenes(v);
+                  },
+                });
                 if (!ok) return abgelehnt("Fehler beim Laden des Backups.");
                 setActiveTab("options");
                 const text =
-                  strategie === "merge"
+                  (strategie === "merge"
                     ? "Sicherung eingespielt und mit den vorhandenen Daten zusammengeführt."
-                    : "Sicherung eingespielt. Die vorhandenen Daten wurden ersetzt.";
+                    : "Sicherung eingespielt. Die vorhandenen Daten wurden ersetzt.") + (hinweis ? ` ${hinweis}` : "");
                 triggerToast(text);
                 announceToAriaAndSpeech(text, true);
-                return { ok: true };
+                return hinweis ? { ok: true, hinweis } : { ok: true };
               } catch (e) {
                 return abgelehnt("Fehler beim Laden des Backups.");
               }

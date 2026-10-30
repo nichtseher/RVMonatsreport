@@ -7,7 +7,7 @@ import {
   SectionsConfig,
   YearlyCarryover, Bestandsposten,
 } from "../types";
-import { mergeSyncPayload } from "../utils/merge";
+import { mergeSyncPayload, zaehleVerworfenes, beschreibeVerworfenes, type Verworfenes } from "../utils/merge";
 import { stableStringify } from "../utils/stableJson";
 import { pruefeSyncPaket, PAKET_APP, PAKET_FORMAT, type SyncPaket } from "../utils/syncSchema";
 import { registerLiveSyncHandlers, disconnectLiveSync } from "../utils/liveSync";
@@ -60,8 +60,17 @@ export interface GeraeteSync {
   handleSyncImport: (
     dataStr: string,
     strategy: "merge" | "replace",
-    options?: { silent?: boolean },
+    options?: ImportOptionen,
   ) => boolean;
+}
+
+/**
+ * `silent`: keine Toasts und Ansagen (Live-Abgleich, Datensicherung -- dort meldet der Aufrufer selbst).
+ * `meldeVerworfenes`: beim Zusammenfuehren, was wegen Loeschmarken NICHT uebernommen wurde (0.9.87).
+ */
+export interface ImportOptionen {
+  silent?: boolean;
+  meldeVerworfenes?: (v: Verworfenes) => void;
 }
 
 export function useGeraeteSync(p: GeraeteSyncParameter): GeraeteSync {
@@ -143,7 +152,7 @@ export function useGeraeteSync(p: GeraeteSyncParameter): GeraeteSync {
     (
       dataStr: string,
       strategy: "merge" | "replace",
-      options?: { silent?: boolean },
+      options?: ImportOptionen,
     ): boolean => {
       try {
         const roh = JSON.parse(dataStr);
@@ -160,11 +169,15 @@ export function useGeraeteSync(p: GeraeteSyncParameter): GeraeteSync {
           return false;
         }
         const parsed = geprueft.paket;
+        let verworfen = "";
         if (strategy === "merge") {
           const merged = mergeSyncPayload(
             { appFields, history: history || {}, carryover, reportData, geloeschteMonate },
             parsed,
           );
+          const zaehlung = zaehleVerworfenes(parsed, merged);
+          verworfen = beschreibeVerworfenes(zaehlung);
+          options?.meldeVerworfenes?.(zaehlung);
           setAppFields(merged.appFields);
           setHistory(merged.history);
           // Nur schreiben, wenn sich etwas geaendert hat: Der Live-Abgleich ruft
@@ -186,7 +199,7 @@ export function useGeraeteSync(p: GeraeteSyncParameter): GeraeteSync {
           setActiveTab("options");
           const msg =
             strategy === "merge"
-              ? "Daten beider Geräte erfolgreich zusammengeführt!"
+              ? `Daten beider Geräte zusammengeführt.${verworfen ? ` ${verworfen}` : ""}`
               : "Daten erfolgreich ersetzt!";
           triggerToast(msg);
           announceToAriaAndSpeech(msg, true);

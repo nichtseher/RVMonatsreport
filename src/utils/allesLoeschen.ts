@@ -30,7 +30,37 @@ export class NurTeilweiseGeloescht extends Error {
   }
 }
 
-export async function loescheAllesLokal(): Promise<void> {
+/*
+  Ab dem Start des Loeschens schreibt dieses Fenster NICHTS mehr -- bis es neu laedt.
+
+  Warum (0.9.87): Zwischen dem Leeren der Speicher und dem Neuladen vergehen 1,6 s
+  (die Ansage soll noch gesprochen werden), und die App laeuft in dieser Zeit weiter.
+  Der Wechsel in den Hintergrund (oder das Neuladen selbst) schrieb die Notfallkopie
+  und den Bericht aus dem noch vollen React-Zustand neu; eine Live-Nachricht vom
+  gekoppelten Geraet haette das Archiv zurueckgemerged. Der Start danach fand dann
+  den "geloeschten" Monat samt Name und Notiz wieder -- bei einem Geraet, das man
+  zurueckgibt, ein Datenschutzfehler. Fast alle Schreibwege fragen vorher
+  `darfSchreiben()` (einFenster.ts); dort wird dieses Flag abgefragt, ausserdem in
+  `safeSetItem`.
+*/
+let loeschvorgang = false;
+
+/** Laeuft gerade das Loeschen aller Daten? Dann darf dieses Fenster nicht schreiben. */
+export const loeschvorgangLaeuft = (): boolean => loeschvorgang;
+
+/** Die beiden Schritte; austauschbar, damit die Reihenfolge und das Flag pruefbar sind. Standard: die echten. */
+export interface LoeschSchritte {
+  indexedDb: () => Promise<void>;
+  localStorage: () => void;
+}
+
+const ECHTE_SCHRITTE: LoeschSchritte = {
+  indexedDb: () => clearIndexedDb(),
+  localStorage: () => localStorage.clear(),
+};
+
+export async function loescheAllesLokal(schritte: LoeschSchritte = ECHTE_SCHRITTE): Promise<void> {
+  loeschvorgang = true;
   /*
     Reihenfolge: erst IndexedDB, dann localStorage -- und das ist kein Zufall.
     IndexedDB ist der Teil, der scheitern kann (gesperrte Datenbank, privater
@@ -40,15 +70,17 @@ export async function loescheAllesLokal(): Promise<void> {
     wäre in beiden Richtungen falsch.
   */
   try {
-    await clearIndexedDb();
+    await schritte.indexedDb();
   } catch (err) {
     // Bewusst nicht verschluckt: Wer „alles gelöscht" gesagt bekommt, während
     // das Archiv noch liegt, trifft danach falsche Entscheidungen.
     console.error("IndexedDB-Löschung fehlgeschlagen", err);
+    // Nichts ist weg: Die App arbeitet weiter und muss wieder schreiben duerfen.
+    loeschvorgang = false;
     throw err;
   }
   try {
-    localStorage.clear();
+    schritte.localStorage();
   } catch (err) {
     console.error("localStorage-Löschung fehlgeschlagen", err);
     throw new NurTeilweiseGeloescht();

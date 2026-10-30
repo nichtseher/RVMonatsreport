@@ -10,6 +10,45 @@ nicht die Beweggründe dahinter.
 
 ---
 
+## 2026-10-30 — v0.9.88: Backup nach Löschung ehrlich gemeldet; „Alle Daten löschen“ bleibt gelöscht
+
+**Backup (B1).** Reproduziert vom Verifizierer und in `merge.ts:347-351` gelesen: Löscht man einen Monat (Marke
+„jetzt“) und spielt eine Sicherung mit dem Standard „Zusammenführen“ ein, dessen `savedAt` vor der Marke liegt, fällt der
+Monat weg — bei Schichten gilt die Marke immer, auch bei jüngerem `savedAt`. Gemeldet wurde „Sicherung eingespielt und
+zusammengeführt“. Die Marken-Regel selbst bleibt (sie verhindert, dass Gelöschtes beim nächsten Abgleich zurückkehrt).
+Entscheidung ohne Rückfrage an den Inhaber, weil die Frage offen blieb: **ehrlich melden statt die Semantik zu ändern.**
+
+- `merge.ts`: `zaehleVerworfenes(quelle, ergebnis)` vergleicht Quelle und Ergebnis (zählt Monate und Schichten, die
+  nicht angekommen sind), statt die Regeln der Marken nachzubauen. `beschreibeVerworfenes` formuliert den Satz mit
+  Einzahl/Mehrzahl und dem Weg zurück („ersetzen“, überschreibt die vorhandenen Daten). Ein leerer laufender Monat der
+  Quelle zählt nicht (er wird nie gespiegelt).
+- `useGeraeteSync.ts`: `ImportOptionen.meldeVerworfenes`; die Meldung des Geräte-Syncs hängt den Satz an.
+  Die Datensicherung bekommt ihn über `ImportErgebnis.hinweis` (Toast, Ansage und Meldung im Fenster).
+- **Offen, falls der Inhaber es anders will:** Wenn eine Sicherung beim Zusammenführen auch Gelöschtes zurückbringen
+  soll, ist das eine Änderung in `mergeHistories`/`ueberlebt` (nur für Dateien, nicht für Live-Abgleich) — nicht hier.
+
+**„Alle Daten löschen“ (B2).** Vier Prüfer meldeten unabhängig, dass in den 1,6 s bis zum Neuladen der volle React-Zustand
+die Notfallkopie und IndexedDB neu schreiben kann (Wechsel in den Hintergrund), dass eine Live-Nachricht das Archiv
+zurückmergen kann und dass ein zweites, älteres Fenster den Stand zurückschreibt. **Nur aus dem Code gelesen, nicht im
+Browser gemessen.**
+
+- `allesLoeschen.ts`: Modul-Flag `loeschvorgangLaeuft()`, gesetzt am Anfang von `loescheAllesLokal`, zurückgenommen nur,
+  wenn IndexedDB scheitert (dann ist nichts weg). Die zwei Schritte sind austauschbar (`LoeschSchritte`, Standard die
+  echten) — nur damit die Reihenfolge prüfbar ist.
+- `einFenster.ts`: `darfSchreiben()` meldet währenddessen `false`; damit sind Bericht, Archiv (`persistHistory`) und
+  Notfallkopie gesperrt. Das `storage`-Ereignis mit `key === null` (ein anderes Fenster hat alles geleert) lädt das
+  Fenster neu, statt sich die Schreibrechte zu nehmen und den alten Stand zurückzuschreiben. Die Listener-Registrierung
+  prüft jetzt, ob `window.addEventListener` existiert (die Prüfläufe setzen `window` auf `globalThis`).
+- `speicher.ts`: `safeSetItem` schreibt währenddessen nichts (Einstellungs-Effekte).
+- `App.tsx`: trennt die Live-Verbindung, bevor gelöscht wird; Text der Rückfrage ehrlicher („Alles liegt nur auf diesem
+  Gerät“ stimmte nicht für Sicherungsdateien, gesendete Berichte und gekoppelte Geräte).
+
+Prüffälle: 435 → 446 (`alles-loeschen.ts` neu, sechs Fälle in `zusammenfuehren.ts`). Gegenprobe: ohne die zwei
+Wächter-Zeilen werden zwei der neuen Fälle rot. **Nicht geprüft:** das Neuladen eines zweiten Fensters (Browser-
+Verhalten, kein Prüffall), das Zusammenspiel mit dem Hintergrundwechsel auf einem echten iPhone.
+
+---
+
 ## 2026-10-30 — v0.9.87: Namen und Gerätedaten aus den eingebetteten Vorlagen entfernt
 
 Befund der Datenschutz-Prüfung, von mir nachgeprüft: Die drei eingebetteten Vorlagenpakete trugen die

@@ -1,5 +1,6 @@
 import { set } from "idb-keyval";
 import { darfSchreiben } from "./einFenster";
+import { loeschvorgangLaeuft } from "./allesLoeschen";
 
 /**
  * Die beiden Speicher-Helfer, die aus `App.tsx` herausgeloest wurden.
@@ -50,6 +51,8 @@ export const persistHistory = (
  * verschluckt. Auf iOS ist das Kontingent klein genug, dass es vorkommt.
  */
 export const safeSetItem = (key: string, value: string) => {
+  // Waehrend "Alle Daten loeschen" kein Einstellungs-Effekt etwas zurueckschreiben.
+  if (loeschvorgangLaeuft()) return;
   try {
     localStorage.setItem(key, value);
   } catch (e: any) {

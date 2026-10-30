@@ -17,7 +17,7 @@ const fehlerName = (e: unknown): string => (e instanceof Error ? e.name : "");
  * gerade abgelehnt hatte: Toast "konnte nicht eingespielt werden" und darunter
  * dauerhaft "Backup eingespielt".
  */
-export type ImportErgebnis = { ok: true } | { ok: false; grund: string };
+export type ImportErgebnis = { ok: true; hinweis?: string } | { ok: false; grund: string };
 
 interface SecureBackupModalProps {
   isOpen: boolean;
@@ -215,7 +215,7 @@ export default function SecureBackupModal({ isOpen, onClose, onExport, onImport 
           type: "success",
           msg: importErsetzen
             ? "Backup eingespielt – die vorhandenen Daten wurden ersetzt."
-            : "Backup eingespielt und mit den vorhandenen Daten zusammengeführt.",
+            : `Backup eingespielt und mit den vorhandenen Daten zusammengeführt.${ergebnis.hinweis ? ` ${ergebnis.hinweis}` : ""}`,
         });
       } catch (error: unknown) {
         setStatus({ type: "error", msg: fehlerText(error) || "Fehler beim Einlesen der Datei." });

@@ -31,6 +31,7 @@ import "./checks/backup";
 import "./checks/kodierung";
 import "./checks/symbole";
 import "./checks/speicher-schutz";
+import "./checks/alles-loeschen";
 import "./checks/zeigerabbruch";
 import "./checks/zustandsdeckung";
 import "./checks/rueckfrage";

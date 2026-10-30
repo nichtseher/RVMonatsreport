@@ -508,3 +508,66 @@ export function mergeSyncPayload(
 
   return { appFields, history, carryover, reportData, geloeschteMonate };
 }
+
+/**
+ * Was vom Zusammenführen NICHT übernommen wurde, weil es auf diesem Gerät gelöscht ist.
+ *
+ * Löschmarken gewinnen im Merge (zu Recht: sonst käme ein gelöschter Monat beim
+ * nächsten Abgleich zurück). Bei einem Backup ist das aber die überraschende
+ * Seite: Wer einen Monat versehentlich löscht und seine Sicherung mit dem
+ * Standard "Zusammenführen" einspielt, bekam "Sicherung eingespielt" gemeldet --
+ * und der Monat blieb weg (reproduziert, 0.9.87). Die Zählung vergleicht Quelle
+ * und Ergebnis, statt die Regeln der Marken nachzubauen; so bleibt sie richtig,
+ * wenn sich diese Regeln ändern.
+ */
+export interface Verworfenes {
+  monate: number;
+  schichten: number;
+}
+
+export function zaehleVerworfenes(
+  quelle: { history?: Record<string, HistoryRecord>; reportData?: ReportData | null },
+  ergebnis: { history: Record<string, HistoryRecord>; reportData?: ReportData | null },
+): Verworfenes {
+  const idsVon = (liste: TimeLog[] | undefined): Set<string> =>
+    new Set((Array.isArray(liste) ? liste : []).map((s) => s.id));
+  const zaehle = (liste: TimeLog[] | undefined, behalten: Set<string>): number =>
+    (Array.isArray(liste) ? liste : []).filter((s) => !behalten.has(s.id)).length;
+
+  let monate = 0;
+  let schichten = 0;
+
+  for (const [monat, satz] of Object.entries(quelle.history || {})) {
+    const drin = ergebnis.history[monat];
+    if (!drin) {
+      monate++;
+      continue;
+    }
+    schichten += zaehle(satz.timeLogs, idsVon(drin.timeLogs));
+  }
+
+  const lauf = quelle.reportData;
+  if (lauf && typeof lauf.month === "string") {
+    const ziel = ergebnis.reportData?.month === lauf.month ? ergebnis.reportData : ergebnis.history[lauf.month];
+    if (!ziel) {
+      // Ein leerer laufender Monat wird nie ins Archiv gespiegelt -- das ist keine Löschung.
+      if (monthHasContent(lauf)) monate++;
+    } else {
+      schichten += zaehle(lauf.timeLogs, idsVon(ziel.timeLogs));
+    }
+  }
+  return { monate, schichten };
+}
+
+/** Satz für Toast, Ansage und Meldung im Fenster. Leer, wenn nichts verworfen wurde. */
+export function beschreibeVerworfenes(v: Verworfenes): string {
+  const teile: string[] = [];
+  if (v.monate > 0) teile.push(`${v.monate} ${v.monate === 1 ? "Monat" : "Monate"}`);
+  if (v.schichten > 0) teile.push(`${v.schichten} ${v.schichten === 1 ? "Schicht" : "Schichten"}`);
+  if (teile.length === 0) return "";
+  return (
+    `Nicht übernommen wurde, was auf diesem Gerät gelöscht ist: ${teile.join(" und ")}. ` +
+    "Zum Zurückholen spielen Sie die Daten erneut ein und wählen „ersetzen“ statt „zusammenführen“; " +
+    "dabei werden die vorhandenen Daten überschrieben."
+  );
+}
