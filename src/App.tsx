@@ -48,12 +48,13 @@ import { loescheAllesLokal, NurTeilweiseGeloescht } from "./utils/allesLoeschen"
 import {
   findeVorlage, ladeVorlagenWahl, VORLAGE_SCHLUESSEL, bereichsTitel,
 } from "./utils/vorlagen";
-import { anVorlage, feldSchluessel, ladeFelder, standardFelder } from "./utils/felder";
+import { anVorlage, feldSchluessel, ladeFelder, mussNachruesten, standardFelder } from "./utils/felder";
 import { farbName } from "./utils/kategorieFarbe";
 import { monthHasContent } from "./utils/monatInhalt";
 import { rueckfrageOffen } from "./utils/rueckfrage";
 import { stempeln, stempelnGeaenderte } from "./utils/zeitstempel";
 import { baueMonatsstand, folgemonat, abschlussDetails, legeMonatsfelderAb } from "./utils/monatsstand";
+import { summiereStunden } from "./utils/stunden";
 import { pruefeSyncPaket } from "./utils/syncSchema";
 import {
   sichereSpeicher,
@@ -280,7 +281,7 @@ export default function App() {
   vorlageRef.current = vorlage;
 
   const [appFields, setAppFieldsRoh] = useState<SectionsConfig>(() =>
-    ladeFelder(vorlage, localStorage.getItem(feldSchluessel(vorlage.id))),
+    ladeFelder(vorlage, localStorage.getItem(feldSchluessel(vorlage.id)), mussNachruesten(vorlage.id)),
   );
   /*
     JEDER Schreibzugriff auf die Kategorien laeuft durch `anVorlage`: Ein
@@ -585,7 +586,7 @@ export default function App() {
         gespeichert = null;
       }
       setAppFieldsRoh((prev) =>
-        gespeichert ? ladeFelder(neu, gespeichert) : anVorlage(prev, neu, true),
+        gespeichert ? ladeFelder(neu, gespeichert, mussNachruesten(neu.id)) : anVorlage(prev, neu, true),
       );
       setVorlageIdIntern(neu.id);
       safeSetItem(VORLAGE_SCHLUESSEL, neu.id);
@@ -1419,6 +1420,7 @@ export default function App() {
     const nextMonthStr = folgemonat(currentMonth);
     const details = abschlussDetails(
       reportData?.values,
+      appFields,
       reportData?.timeLogs?.length || 0,
       !monthHasContent(reportData) && !history?.[currentMonth],
     );
@@ -1645,20 +1647,7 @@ export default function App() {
   const s2Total = getSectionTotal(appFields.s2);
   const s3Total = getSectionTotal(appFields.s3);
 
-  const s4Hours = (() => {
-    let hours = 0;
-    appFields.s4.forEach((f) => {
-      if (
-        f.id.includes("std") ||
-        f.label.toLowerCase().includes("stunden") ||
-        f.step === 0.5
-      ) {
-        const v = (reportData?.values || {})[f.id];
-        if (typeof v === "number") hours += v;
-      }
-    });
-    return hours;
-  })();
+  const s4Hours = summiereStunden(appFields.s4, reportData?.values);
 
   // --- REAL-TIME LIVE SEARCH FILTER HELPERS ---
   const filterFields = (fields: FieldConfig[]): FieldConfig[] => {

@@ -95,17 +95,38 @@ pruefe("der Folgemonat springt über den Jahreswechsel", () => {
 });
 
 pruefe("die Rückfrage zählt nur Zahlen und nennt die Schichten", () => {
-  const d = abschlussDetails({ a: 3, b: "", c: 4 }, 2, false);
+  const felder = {
+    s1: [{ id: "a", label: "A", step: 1 }],
+    s2: [{ id: "b", label: "B", step: 1 }],
+    s3: [{ id: "c", label: "C", step: 1 }],
+  };
+  const d = abschlussDetails({ a: 3, b: "", c: 4 }, felder, 2, false);
   gleich(d[0], "Gezählte Vorgänge: 7");
   gleich(d[1], "Erfasste Schichten: 2");
   gleich(d.length, 3);
 });
 
+pruefe("die Rückfrage zählt keine Stunden und Tage mit (0.9.85)", () => {
+  const felder = {
+    s1: [{ id: "vf_schule", label: "Vorführungen", step: 1 }],
+    s2: [],
+    s3: [],
+  };
+  const d = abschlussDetails(
+    { vf_schule: 3, std_buero: 80, std_aussendienst: 60.5, tage_arbeit: 20 },
+    felder,
+    0,
+    false,
+  );
+  gleich(d[0], "Gezählte Vorgänge: 3");
+});
+
 pruefe("ein leerer Monat ohne Archiveintrag wird ehrlich als nicht archiviert gemeldet", () => {
-  const d = abschlussDetails(undefined, 0, true);
+  const leer = { s1: [], s2: [], s3: [] };
+  const d = abschlussDetails(undefined, leer, 0, true);
   wahr(d[0].startsWith("Achtung"), "Warnung fehlt");
   gleich(d.length, 4);
-  gleich(abschlussDetails({}, 0, false).length, 3);
+  gleich(abschlussDetails({}, leer, 0, false).length, 3);
 });
 
 pruefe("der Feldstand wird abgelegt oder aufgeräumt, ohne die Ablage zu verändern", () => {

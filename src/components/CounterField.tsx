@@ -4,6 +4,7 @@ import { Plus, Minus } from "lucide-react";
 import { getIconForString } from "../utils/iconMap";
 import { playAudioFeedback as playAudioFeedbackShared } from "../utils/audioFeedback";
 import { formatiereZuletzt } from "../utils/zuletztGeaendert";
+import { rundeWert } from "../utils/stunden";
 import { istFarbe, kategorieFarbStil } from "../utils/kategorieFarbe";
 
 interface CounterFieldProps {
@@ -80,7 +81,7 @@ export default React.memo(function CounterField({
     }
     const parsed = parseFloat(rawVal);
     if (!isNaN(parsed) && parsed >= 0) {
-      const fixedVal = parseFloat(parsed.toFixed(1));
+      const fixedVal = rundeWert(parsed);
       onChange(fixedVal);
       playAudioFeedback("up", fixedVal);
       onAnnounce(`${config.label}: geändert auf ${fixedVal}`, false, config.id, fixedVal);

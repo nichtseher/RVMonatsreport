@@ -480,8 +480,8 @@ pruefe("kaputte Marken aus einem Fremdpaket bringen den Abgleich nicht zum Abstu
 // ---------------------------------------------------------------------------
 gruppe("Zusammenführen: Summenfelder der Stempeluhr");
 
-const stundenSchicht = (id: string, buero: number, feld = 0): TimeLog => ({
-  id, date: "2026-08-03", clockIn: "08:00", clockOut: "16:00", breakMinutes: 0,
+const stundenSchicht = (id: string, buero: number, feld = 0, date = "2026-08-03"): TimeLog => ({
+  id, date, clockIn: "08:00", clockOut: "16:00", breakMinutes: 0,
   duration: buero + feld, officeRatio: 1, officeHours: buero, fieldHours: feld,
 });
 const mitSchichten = (
@@ -498,7 +498,8 @@ const mitSchichten = (
 });
 
 const sA = stundenSchicht("a", 8);
-const sB = stundenSchicht("b", 6, 2);
+// Anderer Tag als sA: Arbeitstage zaehlen verschiedene Tage (0.9.85).
+const sB = stundenSchicht("b", 6, 2, "2026-08-04");
 const nurA = mitSchichten(TA, { std_buero: 8, std_aussendienst: 0, tage_arbeit: 1 }, [sA]);
 const nurB = mitSchichten(TB, { std_buero: 6, std_aussendienst: 2, tage_arbeit: 1 }, [sB]);
 
@@ -559,4 +560,18 @@ pruefe("Summen: von Hand korrigierte Stunden gehen nicht verloren", () => {
 pruefe("Summen: ohne Schichten bleibt alles wie vorher", () => {
   const e = mergeHistories({ "2026-08": a }, { "2026-08": b })["2026-08"];
   gleich(e.values, { vf_schule: 4, vf_arbeit: 1, aus_schule: 1 });
+});
+
+pruefe("Summen: zwei Schichten am selben Tag sind ein Arbeitstag (0.9.85)", () => {
+  // Beide Geräte buchen eine Schicht am 3.8. -- 8 h und 3 h, aber nur EIN Arbeitstag.
+  const nurC = mitSchichten(TB, { std_buero: 3, std_aussendienst: 0, tage_arbeit: 1 }, [stundenSchicht("c", 3)]);
+  const e = mergeHistories({ "2026-08": nurA }, { "2026-08": nurC })["2026-08"];
+  gleich(e.timeLogs?.length, 2);
+  gleich(e.values.std_buero, 11);
+  gleich(e.values.tage_arbeit, 1);
+  // Reihenfolge egal, und ein zweites Zusammenführen ändert nichts.
+  const y = mergeHistories({ "2026-08": nurC }, { "2026-08": nurA })["2026-08"];
+  gleich(stableStringify(y.values), stableStringify(e.values));
+  const nochmal = mergeHistories({ "2026-08": e }, { "2026-08": nurC })["2026-08"];
+  gleich(stableStringify(nochmal.values), stableStringify(e.values));
 });

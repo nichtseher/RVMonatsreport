@@ -27,14 +27,25 @@ const alsZahl = (wert: number | "" | undefined): number =>
 /** Auf zwei Nachkommastellen, wie die Stempeluhr selbst rechnet. */
 const gerundet = (n: number): number => Math.round(n * 100) / 100;
 
+/**
+ * `andere`: die übrigen Schichten des Monats (ohne `schicht` selbst). Arbeitstage
+ * zählen VERSCHIEDENE Tage: Eine zweite Schicht am selben Datum (Vormittag und
+ * Nachmittag) macht keinen zweiten Arbeitstag -- bis 0.9.84 tat sie das, und die
+ * Zahl ging als "Arbeitstage" in die Vorlage an die Vertriebsleitung. Ebenso
+ * nimmt das Löschen einer von zwei Schichten desselben Tages den Tag nicht weg.
+ * Der Abgleich zweier Geräte (`merge.ts`) zählt genauso.
+ */
 export function verrechneSchicht(
   werte: Record<string, number | "">,
-  schicht: Pick<TimeLog, "officeHours" | "fieldHours">,
+  schicht: Pick<TimeLog, "officeHours" | "fieldHours"> & Partial<Pick<TimeLog, "date">>,
   richtung: Verrechnung,
+  andere: ReadonlyArray<Pick<TimeLog, "date">>,
 ): Record<string, number | ""> {
   const buero = alsZahl(werte.std_buero);
   const feld = alsZahl(werte.std_aussendienst);
   const tage = alsZahl(werte.tage_arbeit);
+  const tagSchonGezaehlt =
+    schicht.date !== undefined && andere.some((l) => l.date === schicht.date);
 
   const stunden = {
     buero: schicht.officeHours || 0,
@@ -46,7 +57,7 @@ export function verrechneSchicht(
       ...werte,
       std_buero: gerundet(buero + stunden.buero),
       std_aussendienst: gerundet(feld + stunden.feld),
-      tage_arbeit: tage + 1,
+      tage_arbeit: tagSchonGezaehlt ? tage : tage + 1,
     };
   }
 
@@ -59,7 +70,7 @@ export function verrechneSchicht(
     ...werte,
     std_buero: Math.max(0, gerundet(buero - stunden.buero)),
     std_aussendienst: Math.max(0, gerundet(feld - stunden.feld)),
-    tage_arbeit: Math.max(0, tage - 1),
+    tage_arbeit: tagSchonGezaehlt ? tage : Math.max(0, tage - 1),
   };
 }
 

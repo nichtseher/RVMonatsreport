@@ -10,6 +10,7 @@ import {
 import AnsichtsKopf from "./AnsichtsKopf";
 import { ReportData, SectionsConfig, HistoryRecord } from "../types";
 import { findeVorlage, bereichsTitel } from "../utils/vorlagen";
+import { summiereStunden } from "../utils/stunden";
 
 interface StatsModalProps {
   reportData: ReportData;
@@ -62,17 +63,9 @@ export default function StatsModal({
 
   const getS4Hours = (data: ReportData | HistoryRecord) => {
     // Specifically return hours (std_buero or custom hours in s4)
-    let hours = 0;
     if (!data || !data.values) return 0;
     const fields = ("fieldsSnapshot" in data && data.fieldsSnapshot) ? data.fieldsSnapshot.s4 : appFields.s4;
-    if (!fields) return 0;
-    fields.forEach((f) => {
-      if (f.id.includes("std") || f.label.toLowerCase().includes("stunden") || f.step === 0.5) {
-        const v = data.values[f.id];
-        if (typeof v === "number") hours += v;
-      }
-    });
-    return hours;
+    return summiereStunden(fields, data.values);
   };
 
   // --- GET CURRENT MONTH METRICS ---

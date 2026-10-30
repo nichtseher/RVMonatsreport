@@ -24,6 +24,7 @@ pruefe("eine Schicht erhöht Stunden und Arbeitstage", () => {
     { std_buero: 10, std_aussendienst: 20, tage_arbeit: 3 },
     schicht(4, 3.5),
     "hinzufuegen",
+    [],
   );
   gleich(raus.std_buero, 14);
   gleich(raus.std_aussendienst, 23.5);
@@ -35,6 +36,7 @@ pruefe("das Löschen einer Schicht rechnet sie wieder heraus", () => {
     { std_buero: 14, std_aussendienst: 23.5, tage_arbeit: 4 },
     schicht(4, 3.5),
     "entfernen",
+    [],
   );
   gleich(raus.std_buero, 10);
   gleich(raus.std_aussendienst, 20);
@@ -54,8 +56,8 @@ pruefe("Hinzufügen und Entfernen heben sich auf", () => {
   */
   const start = { std_buero: 7.25, std_aussendienst: 12.75, tage_arbeit: 5 };
   const s = schicht(3.88, 3.88);
-  const hin = verrechneSchicht(start, s, "hinzufuegen");
-  const zurueck = verrechneSchicht(hin, s, "entfernen");
+  const hin = verrechneSchicht(start, s, "hinzufuegen", []);
+  const zurueck = verrechneSchicht(hin, s, "entfernen", []);
   gleich(zurueck.std_buero, start.std_buero);
   gleich(zurueck.std_aussendienst, start.std_aussendienst);
   gleich(zurueck.tage_arbeit, start.tage_arbeit);
@@ -67,9 +69,10 @@ pruefe("mit drei Nachkommastellen bliebe ein Rest hängen", () => {
   const start = { std_buero: 7.25, std_aussendienst: 0, tage_arbeit: 0 };
   const s = schicht(3.875, 0);
   const zurueck = verrechneSchicht(
-    verrechneSchicht(start, s, "hinzufuegen"),
+    verrechneSchicht(start, s, "hinzufuegen", []),
     s,
     "entfernen",
+    [],
   );
   wahr(zurueck.std_buero !== start.std_buero, "unerwartet umkehrbar");
   gleich(zurueck.std_buero, 7.26);
@@ -82,6 +85,7 @@ pruefe("es wird auf zwei Nachkommastellen gerundet", () => {
     { std_buero: 0, std_aussendienst: 0, tage_arbeit: 0 },
     schicht(3.875, 3.875),
     "hinzufuegen",
+    [],
   );
   gleich(raus.std_buero, 3.88);
   gleich(raus.std_aussendienst, 3.88);
@@ -98,6 +102,7 @@ pruefe("Entfernen rutscht nicht ins Negative", () => {
     { std_buero: 1, std_aussendienst: 0, tage_arbeit: 0 },
     schicht(5, 5),
     "entfernen",
+    [],
   );
   gleich(raus.std_buero, 0);
   gleich(raus.std_aussendienst, 0);
@@ -105,7 +110,7 @@ pruefe("Entfernen rutscht nicht ins Negative", () => {
 });
 
 pruefe("fehlende oder leere Ausgangswerte gelten als null", () => {
-  const raus = verrechneSchicht({ std_buero: "" }, schicht(2, 3), "hinzufuegen");
+  const raus = verrechneSchicht({ std_buero: "" }, schicht(2, 3), "hinzufuegen", []);
   gleich(raus.std_buero, 2);
   gleich(raus.std_aussendienst, 3);
   gleich(raus.tage_arbeit, 1);
@@ -117,6 +122,7 @@ pruefe("andere Zählerstände bleiben unangetastet", () => {
     { vf_schule: 7, eigenes: 3, std_buero: 1, std_aussendienst: 1, tage_arbeit: 1 },
     schicht(2, 2),
     "hinzufuegen",
+    [],
   );
   gleich(raus.vf_schule, 7);
   gleich(raus.eigenes, 3);
@@ -124,7 +130,7 @@ pruefe("andere Zählerstände bleiben unangetastet", () => {
 
 pruefe("die Vorlage wird nicht verändert", () => {
   const start = { std_buero: 5, std_aussendienst: 5, tage_arbeit: 1 };
-  const raus = verrechneSchicht(start, schicht(1, 1), "hinzufuegen");
+  const raus = verrechneSchicht(start, schicht(1, 1), "hinzufuegen", []);
   gleich(start, { std_buero: 5, std_aussendienst: 5, tage_arbeit: 1 });
   wahr(raus !== start, "dasselbe Objekt zurueckgegeben");
 });
@@ -135,6 +141,7 @@ pruefe("eine Schicht ohne Stunden zählt trotzdem als Arbeitstag", () => {
     { std_buero: 0, std_aussendienst: 0, tage_arbeit: 2 },
     schicht(0, 0),
     "hinzufuegen",
+    [],
   );
   gleich(raus.tage_arbeit, 3);
 });
@@ -174,4 +181,48 @@ pruefe("ohne Monat oder mit unlesbarem Datum wird nicht gesperrt", () => {
   wahr(schichtGehoertInMonat(tag(""), "2026-10"));
   wahr(schichtGehoertInMonat(tag("kaputt"), "2026-10"));
   wahr(schichtGehoertInMonat(tag("2026-13-45"), "2026-10"));
+});
+
+gruppe("Arbeitstage zählen verschiedene Tage (0.9.85)");
+
+const amTag = (date: string, buero = 4, feld = 0) => ({ date, officeHours: buero, fieldHours: feld });
+
+pruefe("eine zweite Schicht am selben Tag erhöht die Arbeitstage nicht", () => {
+  const erste = amTag("2026-10-12");
+  const zweite = amTag("2026-10-12", 3);
+  const start = { std_buero: 4, std_aussendienst: 0, tage_arbeit: 1 };
+  const raus = verrechneSchicht(start, zweite, "hinzufuegen", [erste]);
+  gleich(raus.std_buero, 7);
+  gleich(raus.tage_arbeit, 1);
+});
+
+pruefe("eine Schicht an einem neuen Tag erhöht die Arbeitstage", () => {
+  const raus = verrechneSchicht(
+    { std_buero: 4, std_aussendienst: 0, tage_arbeit: 1 },
+    amTag("2026-10-13"),
+    "hinzufuegen",
+    [amTag("2026-10-12")],
+  );
+  gleich(raus.tage_arbeit, 2);
+});
+
+pruefe("das Löschen einer von zwei Schichten desselben Tages lässt den Tag stehen", () => {
+  const raus = verrechneSchicht(
+    { std_buero: 7, std_aussendienst: 0, tage_arbeit: 1 },
+    amTag("2026-10-12", 3),
+    "entfernen",
+    [amTag("2026-10-12")],
+  );
+  gleich(raus.std_buero, 4);
+  gleich(raus.tage_arbeit, 1);
+});
+
+pruefe("die letzte Schicht eines Tages nimmt den Tag mit", () => {
+  const raus = verrechneSchicht(
+    { std_buero: 4, std_aussendienst: 0, tage_arbeit: 1 },
+    amTag("2026-10-12"),
+    "entfernen",
+    [amTag("2026-10-11")],
+  );
+  gleich(raus.tage_arbeit, 0);
 });

@@ -126,7 +126,8 @@ pruefe("ein leerer oder beschädigter Speicher ergibt die Kategorien der Vorlage
     console.error = () => {}; // der beschaedigte Text wird gemeldet -- hier erwuenscht
     try {
       for (const roh of [null, "", "{kaputt", "42", JSON.stringify({ s1: [] })]) {
-        gleich(ladeFelder(v, roh), standardFelder(v));
+        gleich(ladeFelder(v, roh, true), standardFelder(v));
+        gleich(ladeFelder(v, roh, false), standardFelder(v));
       }
     } finally {
       console.error = fehler;
@@ -138,7 +139,7 @@ pruefe("ein gespeicherter Satz bleibt unverändert, auch mit gelöschter Standar
   const eigener = standardFelder(apa);
   eigener.s2 = eigener.s2.filter((f) => f.id !== "gespr_techberater");
   eigener.s1[0].label = "Meine Schulvorführungen";
-  const geladen = ladeFelder(apa, JSON.stringify(eigener));
+  const geladen = ladeFelder(apa, JSON.stringify(eigener), true);
   // Die Nachruestung aus 0.9.x darf eine Kategorie nur nachtragen, wenn die Vorlage sie kennt.
   gleich(geladen.s2.some((f) => f.id === "gespr_techberater"), false);
   gleich(geladen.s1[0].label, "Meine Schulvorführungen");
@@ -148,11 +149,30 @@ pruefe("die Nachrüstungen aus 0.9.x gelten nur dort, wo die Vorlage die Kategor
   const alt = standardFelder(team);
   alt.s3 = alt.s3.filter((f) => f.id !== "envision_vf" && f.id !== "wewalk_tel");
   alt.s4 = alt.s4.filter((f) => !["tage_urlaub", "tage_krank"].includes(f.id));
-  const geladen = ladeFelder(team, JSON.stringify(alt));
+  const geladen = ladeFelder(team, JSON.stringify(alt), true);
   gleich(geladen.s3.map((f) => f.id), ["tac_vf", "envision_vf", "feel_vf", "wewalk_vf", "wewalk_tel"]);
   gleich(geladen.s4.map((f) => f.id).sort(), [...ZEIT_IDS].sort());
   // APA kennt wewalk_tel nicht und bekommt es nicht.
-  gleich(ladeFelder(apa, JSON.stringify(standardFelder(apa))).s3.some((f) => f.id === "wewalk_tel"), false);
+  gleich(ladeFelder(apa, JSON.stringify(standardFelder(apa)), true).s3.some((f) => f.id === "wewalk_tel"), false);
+});
+
+pruefe("Nachrüstung nur einmal: Bewusst Gelöschtes kommt nicht bei jedem Start zurück (0.9.85)", () => {
+  for (const v of VORLAGEN) {
+    const eigener = standardFelder(v);
+    const entfernt = ["tage_urlaub", "tage_krank", "tage_feiertag", "std_aussendienst"];
+    eigener.s4 = eigener.s4.filter((f) => !entfernt.includes(f.id));
+    eigener.s4 = eigener.s4.map((f) => (f.id === "std_buero" ? { ...f, label: "Meine Bürozeit" } : f));
+    const roh = JSON.stringify(eigener);
+
+    // Erster Start nach dem Update (keine Marke): wie bisher nachgetragen.
+    const erst = ladeFelder(v, roh, true);
+    for (const id of entfernt) gleich(erst.s4.some((f) => f.id === id), true);
+
+    // Danach (Marke gesetzt): das Gelöschte bleibt gelöscht, der eigene Name bleibt.
+    const spaeter = ladeFelder(v, roh, false);
+    for (const id of entfernt) gleich(spaeter.s4.some((f) => f.id === id), false);
+    gleich(spaeter.s4.find((f) => f.id === "std_buero")?.label, "Meine Bürozeit");
+  }
 });
 
 pruefe("fremd ist, was eine Standardkategorie einer anderen Vorlage enthält – eigene zählen nicht", () => {

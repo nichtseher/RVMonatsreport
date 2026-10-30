@@ -20,6 +20,7 @@ import "./checks/zusammenfassung";
 import "./checks/zeitstempel";
 import "./checks/schicht-verrechnung";
 import "./checks/schicht-stunden";
+import "./checks/zahlen";
 import "./checks/excel";
 import "./checks/vorlage";
 import "./checks/felder";

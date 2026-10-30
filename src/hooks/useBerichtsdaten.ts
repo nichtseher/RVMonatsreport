@@ -6,6 +6,7 @@ import { stempeln, stempelNachtragen } from "../utils/zeitstempel";
 import { spiegleMonat } from "../utils/archivEintrag";
 import { monthHasContent } from "../utils/monatInhalt";
 import { darfSchreiben } from "../utils/einFenster";
+import { rundeWert } from "../utils/stunden";
 
 /**
  * Die Monatsdaten und ihre Speicherung -- der Kern der App.
@@ -535,7 +536,7 @@ export function useBerichtsdaten(p: BerichtsdatenParameter): Berichtsdaten {
     (id: string, delta: number): number => {
       const current =
         typeof valuesRef.current[id] === "number" ? (valuesRef.current[id] as number) : 0;
-      const newVal = Math.max(0, parseFloat((current + delta).toFixed(1)));
+      const newVal = Math.max(0, rundeWert(current + delta));
       const stored: number | "" = newVal === 0 ? "" : newVal;
       valuesRef.current = { ...valuesRef.current, [id]: stored };
       handleValueChange(id, stored);

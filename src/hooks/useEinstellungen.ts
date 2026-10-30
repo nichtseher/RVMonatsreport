@@ -6,7 +6,7 @@ import {
 } from "../types";
 import { QuickEntryConfig, DEFAULT_QUICK_CONFIG } from "../components/QuickEntryPanel";
 import { safeSetItem } from "../utils/speicher";
-import { feldSchluessel, quickSchluessel } from "../utils/felder";
+import { feldSchluessel, nachruestSchluessel, quickSchluessel } from "../utils/felder";
 
 /**
  * Die Einstellungen und ihre Speicherung.
@@ -159,6 +159,8 @@ export function useEinstellungen(p: EinstellungenParameter): Einstellungen {
   // --- Speicherung dessen, was in App.tsx gehalten wird ------------------
   useEffect(() => {
     safeSetItem(feldSchluessel(vorlageId), JSON.stringify(appFields));
+    // Ab jetzt ist die Nachruestung erledigt: Geloeschtes bleibt geloescht (siehe felder.ts).
+    safeSetItem(nachruestSchluessel(vorlageId), "1");
   }, [appFields, vorlageId]);
 
   useEffect(() => {

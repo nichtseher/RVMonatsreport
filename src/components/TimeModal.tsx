@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import { formatMonthGerman } from "../utils/dateUtils";
+import { sollWerktage } from "../utils/jahreskonto";
 import { 
   Clock, 
   Calendar, 
@@ -49,24 +50,8 @@ export default function TimeModal({
   // Remove focus trap since this is now an inline page
   
   // --- COMPUTE YEARLY VACATION & OVERTIME LEDGERS ---
-  /*
-    `bisTag` (optional): zaehlt nur bis einschliesslich diesem Tag, statt bis
-    zum Monatsende. Gebraucht fuer den noch laufenden Monat -- siehe unten,
-    wo `yearlyOvertime` das aufruft.
-  */
-  const getWeekdaysInMonth = (year: number, month: number, bisTag?: number): number => {
-    let count = 0;
-    const daysInMonth = new Date(year, month, 0).getDate();
-    const letzterTag = bisTag ? Math.min(bisTag, daysInMonth) : daysInMonth;
-    for (let day = 1; day <= letzterTag; day++) {
-      const date = new Date(year, month - 1, day);
-      const dayOfWeek = date.getDay();
-      if (dayOfWeek >= 1 && dayOfWeek <= 5) { // Monday to Friday
-        count++;
-      }
-    }
-    return count;
-  };
+  // Werktage fuers Soll: siehe utils/jahreskonto.ts (laufender Monat bis heute,
+  // kommende Monate gar nicht).
 
   const yearlyOvertime = React.useMemo(() => {
     const [activeYearStr] = selectedMonth ? selectedMonth.split("-") : ["2026"];
@@ -104,20 +89,13 @@ export default function TimeModal({
       Korrektur geoeffnet hat.
     */
     const heute = new Date();
-    const heutigerMonatSchluessel =
-      `${heute.getFullYear()}-${String(heute.getMonth() + 1).padStart(2, "0")}`;
 
     let totalOvertimeAccumulated = 0;
     const monthsCalculated: Array<{ month: string; ist: number; soll: number; diff: number }> = [];
 
     Object.keys(yearRecords).sort().forEach((mStr) => {
       const record = yearRecords[mStr];
-      const [y, m] = mStr.split("-").map(Number);
-
-      const weekdays =
-        mStr === heutigerMonatSchluessel
-          ? getWeekdaysInMonth(y, m, heute.getDate())
-          : getWeekdaysInMonth(y, m);
+      const weekdays = sollWerktage(mStr, heute);
       const uDays = Number(record.values?.tage_urlaub) || 0;
       const kDays = Number(record.values?.tage_krank) || 0;
       const fDays = Number(record.values?.tage_feiertag) || 0;

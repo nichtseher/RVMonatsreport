@@ -1,4 +1,4 @@
-import { HistoryRecord, ReportData } from "../types";
+import { HistoryRecord, ReportData, SectionsConfig } from "../types";
 import { stempelNachtragen } from "./zeitstempel";
 
 /**
@@ -72,15 +72,22 @@ export function folgemonat(monat: string): string {
  */
 export function abschlussDetails(
   werte: ReportData["values"] | undefined,
+  felder: Pick<SectionsConfig, "s1" | "s2" | "s3">,
   schichten: number,
   leerOhneEintrag: boolean,
 ): string[] {
-  const zaehlungen = Object.values(werte || {}).reduce<number>(
-    (summe, v) => (typeof v === "number" ? summe + v : summe),
+  /*
+    "Vorgaenge" sind die Zaehler der Bereiche 1 bis 3. Bis 0.9.84 wurden ALLE
+    Zahlen addiert, auch Stunden und Tage aus Bereich 4: aus drei Vorfuehrungen,
+    80 Buero- und 60,5 Aussendienststunden und 20 Arbeitstagen wurde "163.5".
+  */
+  const kennungen = new Set([...felder.s1, ...felder.s2, ...felder.s3].map((f) => f.id));
+  const zaehlungen = Object.entries(werte || {}).reduce<number>(
+    (summe, [id, v]) => (kennungen.has(id) && typeof v === "number" ? summe + v : summe),
     0,
   );
   const details = [
-    `Gezählte Vorgänge: ${zaehlungen}`,
+    `Gezählte Vorgänge: ${zaehlungen.toLocaleString("de-DE", { maximumFractionDigits: 2 })}`,
     `Erfasste Schichten: ${schichten}`,
     "Der Monat bleibt vollständig im Archiv und lässt sich dort jederzeit wieder laden.",
   ];

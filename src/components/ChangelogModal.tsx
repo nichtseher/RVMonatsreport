@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Sparkles, ShieldCheck, Bug, Zap, type LucideIcon } from "lucide-react";
+import { Sparkles, ShieldCheck, Bug, type LucideIcon } from "lucide-react";
 import { APP_VERSION } from "../version";
 import AnsichtsKopf from "./AnsichtsKopf";
 
@@ -63,6 +63,16 @@ export function ChangelogModal({ onClose }: ChangelogModalProps) {
 
       <div className="space-y-6">
         {/* Eine Zeile je Kategorie (Regel seit 0.9.40): nichts, was man neu tun oder wissen muss. */}
+        <Eintrag nr="0.9.85" titel="Fehlerbehebungen" symbol={Bug}>
+          <li>
+            Die Stundensumme in Analyse und Zielbalken zählt Urlaubs- und Krankheitstage nicht mehr mit. Zähler mit
+            Viertelstunden rechnen genau (7,75 + 0,5 ergibt 8,25). Mehrere Schichten am selben Tag zählen als ein
+            Arbeitstag, auch beim Abgleich zweier Geräte. Das Jahreskonto verlangt für Monate, die noch nicht begonnen
+            haben, kein Soll mehr. Bewusst gelöschte Standardkategorien, etwa Urlaubstage, kommen nicht mehr bei jedem
+            Start zurück. Die Rückfrage vor dem Monatsabschluss zählt nur noch echte Vorgänge.
+          </li>
+        </Eintrag>
+
         {/* Eine Zeile: Wartung, nichts Neues zu tun oder zu wissen (Regel seit 0.9.40). */}
         <Eintrag nr="0.9.84" titel="Wartung" symbol={ShieldCheck}>
           <li>
@@ -133,19 +143,6 @@ export function ChangelogModal({ onClose }: ChangelogModalProps) {
           <li>
             Die App lädt für Geräte-Sync, Datensicherung und diese Liste weniger Daten nach. Die Einblendungen in
             Geräte-Sync und Datensicherung folgen jetzt der Systemeinstellung zum Reduzieren von Bewegung.
-          </li>
-        </Eintrag>
-
-        {/* Ausgeschrieben (Regel seit 0.9.40): sichtbar anders -- Tasten in Vollfarbe, immer zu zweit. */}
-        <Eintrag nr="0.9.75" titel="Kräftigere Schnell-Tasten, immer zu zweit" symbol={Zap}>
-          <li>
-            <strong>Schnell-Erfassung:</strong> Die Tasten sind jetzt in kräftiger Vollfarbe statt in blassem Pastell, mit
-            weißer oder schwarzer Schrift darauf, je nachdem, was besser lesbar ist. Von Ihnen gewählte Farben für Kategorien (Optionen → Formular anpassen) erscheinen
-            ebenfalls als Vollfarbe. In den Hochkontrast-Farbschemata bleibt alles wie bisher.
-          </li>
-          <li>
-            Es stehen immer mindestens zwei Tasten nebeneinander – auch bei „Groß“ und „Extra groß“ auf schmalen Handys. Vorher
-            stand dort teils nur eine Taste je Reihe. Lange Namen sind nicht mehr gekürzt.
           </li>
         </Eintrag>
 

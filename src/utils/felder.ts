@@ -25,6 +25,19 @@ export const FELD_SCHLUESSEL_BASIS = "aussendienst_pwa_fields";
 export const feldSchluessel = (vorlageId: string): string =>
   vorlageId === STANDARD_VORLAGE_ID ? FELD_SCHLUESSEL_BASIS : `${FELD_SCHLUESSEL_BASIS}__${vorlageId}`;
 
+/** Marke: Die Nachruestungen von `ladeFelder` haben fuer diese Vorlage schon gegriffen (0.9.85). */
+export const nachruestSchluessel = (vorlageId: string): string =>
+  `aussendienst_pwa_felder_nachgeruestet_v1__${vorlageId}`;
+
+/** Soll `ladeFelder` nachruesten? Ja, solange die Marke fehlt -- auch wenn der Speicher nicht lesbar ist. */
+export const mussNachruesten = (vorlageId: string): boolean => {
+  try {
+    return localStorage.getItem(nachruestSchluessel(vorlageId)) === null;
+  } catch {
+    return true;
+  }
+};
+
 /**
  * Die selbst gewaehlten Kacheln der Schnell-Erfassung gehoeren zu einer Vorlage:
  * Sie bestehen aus Kategorie-IDs, und die kennt nur diese Vorlage. Bis 0.9.74 lag
@@ -100,7 +113,11 @@ export const anVorlage = (felder: SectionsConfig, vorlage: VorlageMeta, erzwinge
  * Vorlage die Kategorie auch kennt: Ohne diese Einschraenkung bekaeme die
  * APA-Vorlage ploetzlich "WeWalk Einweisungen".
  */
-export const ladeFelder = (vorlage: VorlageMeta, roh: string | null): SectionsConfig => {
+export const ladeFelder = (
+  vorlage: VorlageMeta,
+  roh: string | null,
+  nachruesten: boolean,
+): SectionsConfig => {
   let felder: SectionsConfig | null = null;
   if (roh) {
     try {
@@ -116,25 +133,38 @@ export const ladeFelder = (vorlage: VorlageMeta, roh: string | null): SectionsCo
   const standardFeld = (id: string): FieldConfig | undefined =>
     BEREICHE.flatMap((s) => standard[s]).find((f) => f.id === id);
 
-  // Ohne diese Nachruestung bekaemen es nur Neuinstallationen -- bestehende
-  // Geraete haben ihre Feldliste in localStorage.
-  const wewalkTel = standardFeld("wewalk_tel");
-  if (wewalkTel && !felder.s3.some((f) => f.id === "wewalk_tel")) felder.s3.push(wewalkTel);
+  /*
+    Die Nachruestungen laufen EINMAL je Vorlage und Geraet (`nachruesten`),
+    nicht bei jedem Start. Bis 0.9.84 liefen sie immer: Wer "Urlaubstage" oder
+    "Krankheitstage" bewusst geloescht hatte (die Rueckfrage "Endgueltig
+    loeschen" sagt es so), bekam sie beim naechsten Start zurueck, und ein
+    selbst vergebener Name fuer die Bueroarbeitszeit wurde ueberschrieben.
+    "Nie gehabt" und "bewusst geloescht" sind aus der gespeicherten Liste nicht
+    zu unterscheiden -- die Marke (`nachruestSchluessel`) wird beim Speichern der
+    Kategorien gesetzt, also erst, nachdem die Nachruestung einmal gegriffen hat.
+    Kommt eine kuenftige Nachruestung dazu, braucht sie eine neue Marke.
+  */
+  if (nachruesten) {
+    // Ohne diese Nachruestung bekaemen es nur Neuinstallationen -- bestehende
+    // Geraete haben ihre Feldliste in localStorage.
+    const wewalkTel = standardFeld("wewalk_tel");
+    if (wewalkTel && !felder.s3.some((f) => f.id === "wewalk_tel")) felder.s3.push(wewalkTel);
 
-  const envision = standardFeld("envision_vf");
-  if (envision && !felder.s3.some((f) => f.id === "envision_vf")) {
-    // Einsortiert direkt hinter Tactonom, wie in der Vorlage.
-    const nachTactonom = felder.s3.findIndex((f) => f.id === "tac_vf");
-    if (nachTactonom === -1) felder.s3.push(envision);
-    else felder.s3.splice(nachTactonom + 1, 0, envision);
-  }
+    const envision = standardFeld("envision_vf");
+    if (envision && !felder.s3.some((f) => f.id === "envision_vf")) {
+      // Einsortiert direkt hinter Tactonom, wie in der Vorlage.
+      const nachTactonom = felder.s3.findIndex((f) => f.id === "tac_vf");
+      if (nachTactonom === -1) felder.s3.push(envision);
+      else felder.s3.splice(nachTactonom + 1, 0, envision);
+    }
 
-  // Urlaub, Krankheit, Reisezeit, Feiertage: Stempeluhr und Jahreskonto brauchen sie.
-  for (const id of ["std_aussendienst", "tage_urlaub", "tage_krank", "tage_feiertag"]) {
-    const def = standardFeld(id);
-    if (def && !felder.s4.some((f) => f.id === id)) felder.s4.push(def);
+    // Urlaub, Krankheit, Reisezeit, Feiertage: Stempeluhr und Jahreskonto brauchen sie.
+    for (const id of ["std_aussendienst", "tage_urlaub", "tage_krank", "tage_feiertag"]) {
+      const def = standardFeld(id);
+      if (def && !felder.s4.some((f) => f.id === id)) felder.s4.push(def);
+    }
+    felder.s4 = felder.s4.map((f) => (f.id === "std_buero" ? { ...f, label: "Stunden Büro/Innendienst" } : f));
   }
-  felder.s4 = felder.s4.map((f) => (f.id === "std_buero" ? { ...f, label: "Stunden Büro/Innendienst" } : f));
 
   // Jede Kategorie braucht ein Symbol: erst das der Vorlage, sonst ein Stern.
   BEREICHE.forEach((s) => {

@@ -181,7 +181,9 @@ function gleicheSchichtSummenAn(
   schichten: TimeLog[],
 ): Record<string, number | ""> {
   const beitrag = (id: string, s: TimeLog): number =>
-    id === "std_buero" ? s.officeHours || 0 : id === "std_aussendienst" ? s.fieldHours || 0 : 1;
+    id === "std_buero" ? s.officeHours || 0 : s.fieldHours || 0;
+  // Arbeitstage zaehlen verschiedene Tage, nicht Schichten (siehe schichtVerrechnung.ts).
+  const tageVon = (liste: TimeLog[]): number => new Set(liste.map((s) => s.date)).size;
   const imErgebnis = new Set(schichten.map((s) => s.id));
   const aus = { ...values };
   for (const id of SCHICHT_FELDER) {
@@ -189,8 +191,12 @@ function gleicheSchichtSummenAn(
     const seine = Array.isArray(gewinner.timeLogs) ? gewinner.timeLogs : [];
     const seineIds = new Set(seine.map((s) => s.id));
     let verschiebung = 0;
-    for (const s of schichten) if (!seineIds.has(s.id)) verschiebung += beitrag(id, s);
-    for (const s of seine) if (!imErgebnis.has(s.id)) verschiebung -= beitrag(id, s);
+    if (id === "tage_arbeit") {
+      verschiebung = tageVon(schichten) - tageVon(seine);
+    } else {
+      for (const s of schichten) if (!seineIds.has(s.id)) verschiebung += beitrag(id, s);
+      for (const s of seine) if (!imErgebnis.has(s.id)) verschiebung -= beitrag(id, s);
+    }
     if (verschiebung === 0) continue;
     const jetzt = typeof aus[id] === "number" ? (aus[id] as number) : 0;
     aus[id] = Math.max(0, Math.round((jetzt + verschiebung) * 100) / 100);

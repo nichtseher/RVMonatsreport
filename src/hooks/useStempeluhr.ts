@@ -77,9 +77,19 @@ export function useStempeluhr(p: StempeluhrParameter): Stempeluhr {
     ) => {
       setReportData((prev) => {
         if (!prev) return prev;
+        const bisher = Array.isArray(prev.timeLogs) ? prev.timeLogs : [];
+        /*
+          Eine Schicht, die nicht mehr in der Liste steht, wurde schon entfernt --
+          etwa durch den Abgleich mit einem zweiten Geraet, der die Summen
+          mitgezogen hat. Ein zweites Abziehen liess aus zwei Schichten bei
+          einem verbleibenden Eintrag 0/0/0 werden (reproduziert, 0.9.84).
+          Die Loeschmarke wird trotzdem gesetzt.
+        */
+        const schonWeg = richtung === "entfernen" && !bisher.some((l) => l.id === schicht.id);
+        const andere = bisher.filter((l) => l.id !== schicht.id);
         return {
           ...prev,
-          values: verrechneSchicht(prev.values, schicht, richtung),
+          values: schonWeg ? prev.values : verrechneSchicht(prev.values, schicht, richtung, andere),
           valuesUpdatedAt: stempeln(prev.valuesUpdatedAt, [...SCHICHT_FELDER]),
           timeLogs: listeAendern(Array.isArray(prev.timeLogs) ? prev.timeLogs : []),
           ...(geloeschteId

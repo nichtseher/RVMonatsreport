@@ -10,6 +10,40 @@ nicht die Beweggründe dahinter.
 
 ---
 
+## 2026-10-30 — v0.9.85: Fünf Zahlenfehler im Bericht (Prüfrunde mit neun Agenten)
+
+Anlass: Eine Prüfrunde mit neun Prüf-Agenten (Barrierefreiheit, Sync, Datenschutz, Sicherheit, Tests,
+Code-Review, Doku-Abgleich, Architektur, Release-Reife) plus fünf Nachprüfungen. Alle Befunde dieses Pakets
+wurden von einem Verifizierer mit echten Skripten nachgestellt, bevor sie angefasst wurden. Das Gate (`lint`,
+`check`, `check:ui`, `check:prod`) war vorher komplett grün — keiner der Fehler lag in dem, was es misst.
+
+- **Stunden-Summe** (`StatsModal.tsx`, `App.tsx`): Beide Kopien nahmen jedes Feld mit Schrittweite 0,5 als
+  Stundenfeld, also auch `tage_urlaub`/`tage_krank`. 100 + 40 h + 2 Urlaubs- + 1 Krankheitstag ergaben 143 statt 140
+  (in allen drei Vorlagen). Jetzt eine Funktion, `utils/stunden.ts`: Kennung mit `std` oder „Stunden“ im Namen.
+- **Rundung** (`useBerichtsdaten.ts`, `CounterField.tsx`): `toFixed(1)` machte aus 7,75 + 0,5 ein 8,3, aus getippten
+  7,75 ein 7,8. Die Stempeluhr rechnet mit zwei Stellen. Jetzt `rundeWert` (2 Stellen).
+- **Jahreskonto** (`TimeModal.tsx`): Ein Monat nach dem laufenden bekam das volle Soll (Dezember 184 h, gemessen mit
+  der echten Komponente). Die Regel steht jetzt in `utils/jahreskonto.ts`, `sollWerktage`.
+- **Arbeitstage** (`schichtVerrechnung.ts`, `merge.ts`, `useStempeluhr.ts`): zwei Schichten am selben Datum zählten
+  zwei Tage und gingen so in D18/D19 der Vorlage. Jetzt zählen verschiedene Tage, im Formular und im Geräteabgleich
+  gleich (`verrechneSchicht` bekommt die übrigen Schichten, Pflichtparameter). Dazu: Löschen einer Schicht, die der
+  Abgleich schon entfernt hat, zog ein zweites Mal ab (0/0/0 statt 1/1/1, reproduziert) — jetzt nicht mehr.
+- **Standardkategorien** (`felder.ts`, `useEinstellungen.ts`): `ladeFelder` trug `tage_urlaub`, `tage_krank`,
+  `tage_feiertag`, `std_aussendienst`, `wewalk_tel`, `envision_vf` bei JEDEM Start nach und überschrieb den Namen von
+  `std_buero`. Die Nachrüstung läuft jetzt einmal je Vorlage und Gerät; die Marke
+  `aussendienst_pwa_felder_nachgeruestet_v1__<Vorlage>` wird beim Speichern der Kategorien gesetzt. Folge: Eine
+  künftige neue Standardkategorie erreicht bestehende Geräte nicht mehr von allein — sie braucht eine neue Marke.
+- **Abschluss-Rückfrage** (`monatsstand.ts`): „Gezählte Vorgänge“ addierte Stunden und Tage (3 Vorführungen +
+  80 + 60,5 h + 20 Tage = 163,5). Jetzt nur Bereiche 1–3, mit Komma.
+
+Prüffälle: `npm run check` 398 → 414. Neu: `scripts/checks/zahlen.ts`, dazu Fälle in `felder`, `monatsstand`,
+`schicht-verrechnung`, `zusammenfuehren`. Ein bestehender Merge-Fall setzte beide Schichten auf denselben Tag und
+erwartete zwei Arbeitstage — also genau den behobenen Fehler; er nutzt jetzt zwei Tage.
+
+Nicht verifiziert: `check:ui` läuft nach Paket 5 einmal über alles. Im Browser nicht gesehen.
+
+---
+
 ## 2026-10-17 — v0.9.84: Der Eingang für fremde Daten ohne `any`
 
 Ergebnis der Code-Analyse (Graph + Durchsicht): Die Tür, durch die Daten von außen kommen, war
