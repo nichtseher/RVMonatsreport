@@ -1,7 +1,7 @@
 {
   "name": "rv-monatsreport",
   "private": true,
-  "version": "0.9.89",
+  "version": "0.9.90",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -16,10 +16,7 @@
     "check:prod": "npm run build && playwright test --config=playwright.prod.config.ts"
   },
   "dependencies": {
-    "@tailwindcss/vite": "^4.1.14",
-    "@vitejs/plugin-react": "^5.0.4",
     "exceljs": "^4.4.0",
-    "express": "^4.21.2",
     "html5-qrcode": "^2.3.8",
     "idb-keyval": "^6.3.0",
     "jszip": "^3.10.2",
@@ -27,19 +24,22 @@
     "qrcode.react": "^4.2.0",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
-    "react-swipeable": "^7.0.2",
-    "vite": "^6.2.3"
+    "react-swipeable": "^7.0.2"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
     "@playwright/test": "^1.62.1",
+    "@tailwindcss/vite": "^4.1.14",
     "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
+    "@vitejs/plugin-react": "^5.0.4",
     "esbuild": "^0.25.0",
+    "express": "^4.21.2",
     "tailwindcss": "^4.1.14",
     "tsx": "^4.21.0",
-    "typescript": "~5.8.2"
+    "typescript": "~5.8.2",
+    "vite": "^6.2.3"
   }
 }

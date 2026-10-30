@@ -21,6 +21,7 @@ import { formatMonthGerman } from "../utils/dateUtils";
 import { ConfirmRequest } from "./ConfirmDialog";
 import type { BlattUmfang } from "../utils/vorlageExport";
 import { findeVorlage, umfangRueckfrage } from "../utils/vorlagen";
+import { sindFelder } from "../utils/felder";
 import { pruefeMonatsabschluss } from "../utils/abschlussCheck";
 
 interface HistoryModalProps {
@@ -114,11 +115,16 @@ export default function HistoryModal({
     );
   };
 
+  // Aktivitaeten = Zaehler der Bereiche 1 bis 3, wie in Formular und Analyse. Bis 0.9.89 wurden
+  // ALLE Zahlen addiert, auch Stunden und Tage aus Bereich 4: die Zahl in der Archivzeile wich
+  // von der im Formular ab.
   const getActiveCount = (record: HistoryRecord) => {
     let total = 0;
     if (record && record.values) {
-      Object.values(record.values).forEach((v) => {
-        if (typeof v === "number") total += v;
+      const felder = sindFelder(record.fieldsSnapshot) ? record.fieldsSnapshot : appFields;
+      const zaehler = new Set([...felder.s1, ...felder.s2, ...felder.s3].map((f) => f.id));
+      Object.entries(record.values).forEach(([id, v]) => {
+        if (zaehler.has(id) && typeof v === "number") total += v;
       });
     }
     return total;

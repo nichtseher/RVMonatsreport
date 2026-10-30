@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import { waehleLokaleStimme } from "../utils/stimme";
 import { AccessibilitySettings, ReportData, SectionsConfig } from "../types";
 import { baueZusammenfassung } from "../utils/zusammenfassung";
 import { findeVorlage } from "../utils/vorlagen";
@@ -69,6 +70,8 @@ export function useSprachausgabe(p: SprachausgabeParameter): Sprachausgabe {
   const [isReadingSummary, setIsReadingSummary] = useState(false);
 
   const lastAnnouncedFieldRef = useRef<{ id: string; time: number } | null>(null);
+  // Die zuletzt in die Live-Region geschriebene Zeichenfolge (siehe unten).
+  const letzteAnsageRef = useRef("");
   const speechTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recognitionRef = useRef<any>(null);
 
@@ -99,7 +102,17 @@ export function useSprachausgabe(p: SprachausgabeParameter): Sprachausgabe {
 
       // 1. Live-Bereich: immer nur die juengste Ansage, sonst reihen
       //    Screenreader die Meldungen zu einer Kette auf.
-      setAriaAnnouncement(finalMessage);
+      /*
+        Dieselbe Meldung zweimal hintereinander ("Datumstempel eingefuegt.", dieselbe
+        Ablehnung, "Maximalwert erreicht") aenderte den State nicht: kein neuer Text im
+        DOM, also keine Ansage. Die eigene Sprachausgabe sprach weiter, ein Screenreader
+        blieb stumm (0.9.89). Ein angehaengtes geschuetztes Leerzeichen macht den Text
+        verschieden und wird nicht mitgesprochen; es wechselt, solange sich die Meldung
+        wiederholt.
+      */
+      const text = finalMessage === letzteAnsageRef.current ? `${finalMessage}\u00A0` : finalMessage;
+      letzteAnsageRef.current = text;
+      setAriaAnnouncement(text);
 
       // 2. Eigene Sprachausgabe, falls eingeschaltet -- gebremst, damit
       //    schnelle Eingaben nicht jede Zwischenzahl vorlesen.
@@ -120,6 +133,8 @@ export function useSprachausgabe(p: SprachausgabeParameter): Sprachausgabe {
             window.speechSynthesis.cancel(); // laufenden Text abbrechen
             const utterance = new SpeechSynthesisUtterance(finalMessage);
             utterance.lang = "de-DE";
+            const stimme = waehleLokaleStimme();
+            if (stimme) utterance.voice = stimme;
             utterance.rate = accessibility.speechRate || 1.0;
             utterance.onerror = (e) => {
               console.warn("ScreenReaderNarration SpeechSynthesis error:", e);
@@ -212,6 +227,8 @@ export function useSprachausgabe(p: SprachausgabeParameter): Sprachausgabe {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(textToSpeak);
       utterance.lang = "de-DE";
+      const stimme = waehleLokaleStimme();
+      if (stimme) utterance.voice = stimme;
       utterance.rate = accessibility.speechRate || 1.0;
 
       utterance.onstart = () => {
@@ -225,6 +242,10 @@ export function useSprachausgabe(p: SprachausgabeParameter): Sprachausgabe {
       utterance.onerror = (e) => {
         console.warn("SpeechSynthesis utterance error", e);
         setIsReadingSummary(false);
+        // "Vorlesen gestoppt" (cancel) und eine neue Ansage (speakNow ruft cancel) loesen in
+        // Chrome onerror mit canceled/interrupted aus -- das ist kein Fehler und darf die
+        // Meldung "gestoppt" nicht durch "abgebrochen oder blockiert" ersetzen.
+        if (e.error === "canceled" || e.error === "interrupted") return;
         if (e.error === "not-allowed") {
           triggerToast("Info: Sprachausgabe im Vorschaufenster durch Browser blockiert.");
         } else {

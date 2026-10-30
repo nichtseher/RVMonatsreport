@@ -36,6 +36,7 @@ import "./checks/zeigerabbruch";
 import "./checks/zustandsdeckung";
 import "./checks/rueckfrage";
 import "./checks/ansichtsfokus";
+import "./checks/ansichtsdeckung";
 import "./checks/zuletzt-geaendert";
 import "./checks/typografie";
 import "./checks/gestaltung";

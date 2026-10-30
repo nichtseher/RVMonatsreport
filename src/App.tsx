@@ -48,7 +48,7 @@ import { loescheAllesLokal, NurTeilweiseGeloescht } from "./utils/allesLoeschen"
 import {
   findeVorlage, ladeVorlagenWahl, VORLAGE_SCHLUESSEL, bereichsTitel,
 } from "./utils/vorlagen";
-import { anVorlage, feldSchluessel, ladeFelder, mussNachruesten, standardFelder } from "./utils/felder";
+import { anVorlage, feldSchluessel, ladeFelder, mussNachruesten, sindFelder, standardFelder } from "./utils/felder";
 import { farbName } from "./utils/kategorieFarbe";
 import { monthHasContent } from "./utils/monatInhalt";
 import { rueckfrageOffen } from "./utils/rueckfrage";
@@ -873,7 +873,7 @@ export default function App() {
     const savedRecord = updatedHistory[newMonth];
     if (savedRecord) {
       setReportData(baueMonatsstand(newMonth, reportData, savedRecord));
-      if (savedRecord.fieldsSnapshot) {
+      if (sindFelder(savedRecord.fieldsSnapshot)) {
         setAppFields(savedRecord.fieldsSnapshot);
       }
       triggerToast(`Daten für ${formatMonthGerman(newMonth)} geladen!`);
@@ -927,7 +927,9 @@ export default function App() {
       confirmLabel: "Endgültig löschen",
       tone: "danger",
       onConfirm: () => {
-        localStorage.removeItem("aussendienst_pwa_clock_in_time_v2");
+        // Die LAUFENDE Stempeluhr ist keine erfasste Schicht und bleibt: Bis 0.9.89 wurde nur ihr
+        // Speicherschluessel entfernt, der Zustand in der App blieb "eingestempelt" -- ein Ausstempeln
+        // buchte danach eine Schicht, und nach dem Neuladen war der Stempel weg.
         /*
           Jede Schicht bekommt eine Loeschmarke (0.9.72). Ohne sie kaeme sie beim
           naechsten Abgleich vom anderen Geraet zurueck -- und damit genau das,
@@ -1147,7 +1149,7 @@ export default function App() {
             ),
           };
         });
-        if (prevRecord.fieldsSnapshot) {
+        if (sindFelder(prevRecord.fieldsSnapshot)) {
           setAppFields(prevRecord.fieldsSnapshot);
         }
         triggerToast(`Vorlage von ${formattedMonth} erfolgreich geladen!`);
@@ -1183,16 +1185,13 @@ export default function App() {
 
   // --- MOBILE TOUCH-ACCESSORY NAVIGATION HELPERS ---
   const getVisibleFields = (): FieldConfig[] => {
-    if (activeSectionTab === "all") {
-      return [
-        ...appFields.s1,
-        ...appFields.s2,
-        ...appFields.s3,
-        ...appFields.s4,
-      ];
-    } else {
-      return appFields[activeSectionTab as keyof SectionsConfig] || [];
-    }
+    const alle =
+      activeSectionTab === "all"
+        ? [...appFields.s1, ...appFields.s2, ...appFields.s3, ...appFields.s4]
+        : appFields[activeSectionTab as keyof SectionsConfig] || [];
+    // Nur Felder, die auch gezeigt werden: Bei aktiver Suche sprang "Weiter" bis 0.9.89 auf ein Feld,
+    // das nicht im Dokument steht -- die Taste tat nichts und sagte nichts.
+    return filterFields(alle);
   };
 
   const getFieldSectionInfo = (fieldId: string) => {
@@ -1636,7 +1635,7 @@ export default function App() {
     setConfirmRequest({
       title: "Diktat nutzt einen fremden Dienst",
       message:
-        "Die Spracherkennung läuft nicht auf Ihrem Gerät. Ihre Aufnahme wird an den Anbieter Ihres Browsers übertragen – bei Chrome an Google, bei Safari an Apple. Das ist der einzige Teil der App, bei dem das passiert.",
+        "Die Spracherkennung läuft nicht auf Ihrem Gerät. Ihre Aufnahme wird an den Anbieter Ihres Browsers übertragen – bei Chrome an Google, bei Safari an Apple. Das ist die einzige Funktion, die das bewusst tut. Auch die Sprachausgabe kann je nach Gerät eine Online-Stimme nutzen; die App bevorzugt Stimmen auf Ihrem Gerät.",
       details: [
         "Sprechen Sie keine Namen oder andere vertrauliche Angaben ein.",
         "Sie können stattdessen jederzeit tippen.",
@@ -1650,6 +1649,25 @@ export default function App() {
       },
     });
   }, [isDictating, toggleDictation, setConfirmRequest]);
+
+  /*
+    Die Zustimmung zum Diktat laesst sich zuruecknehmen (0.9.89). Bis dahin loeschte sie nur "Alle Daten
+    loeschen": Wer einmal zugestimmt hatte, wurde nie wieder gefragt und konnte es nicht ruecknehmen.
+  */
+  const handleDiktatZustimmungZuruecknehmen = useCallback(() => {
+    let hatteZugestimmt = false;
+    try {
+      hatteZugestimmt = localStorage.getItem(DIKTAT_ZUSTIMMUNG) === "1";
+      localStorage.removeItem(DIKTAT_ZUSTIMMUNG);
+    } catch {
+      /* Kein Speicher: dann gab es auch keine gespeicherte Zustimmung. */
+    }
+    const text = hatteZugestimmt
+      ? "Die Zustimmung zum Diktat wurde zurückgenommen. Beim nächsten Diktat fragt die App wieder."
+      : "Es lag keine Zustimmung zum Diktat vor. Beim ersten Diktat fragt die App.";
+    triggerToast(text);
+    announceToAriaAndSpeech(text, true);
+  }, [triggerToast, announceToAriaAndSpeech]);
 
   // --- COMPUTE LIVE TOTALS FOR DASHBOARD ---
   const s1Total = getSectionTotal(appFields.s1);
@@ -1668,6 +1686,28 @@ export default function App() {
   const hasVisibleFields = (fields: FieldConfig[]): boolean => {
     return filterFields(fields).length > 0;
   };
+
+  /*
+    Das Suchergebnis wird angesagt (0.9.89). Vorher aenderte sich beim Tippen nur die Seite:
+    Wer nicht sieht, erfuhr weder die Trefferzahl noch, dass nichts gefunden wurde.
+    Mit Verzoegerung, damit nicht jeder Buchstabe eine Ansage ausloest.
+  */
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q) return;
+    const zeitgeber = setTimeout(() => {
+      const treffer = [appFields.s1, appFields.s2, appFields.s3, appFields.s4].reduce(
+        (summe, liste) => summe + filterFields(liste).length,
+        0,
+      );
+      announceToAriaAndSpeech(
+        treffer === 0 ? `Keine Treffer für ${q}.` : treffer === 1 ? "Ein Treffer." : `${treffer} Treffer.`,
+      );
+    }, 700);
+    return () => clearTimeout(zeitgeber);
+    // Nur der Suchtext loest aus; die Ansage liest den Stand dieses Renders.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery]);
 
   /*
     Verzögertes Aufheben des Feldfokus. Die 120 ms sind unverändert aus dem
@@ -1877,7 +1917,7 @@ export default function App() {
              </h1>
              <p className="text-xs text-[var(--text-muted)] mt-1">Desktop Ansicht</p>
           </div>
-          <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
+          <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto" aria-label="Hauptnavigation">
             {hauptnavigation
             .filter((tab) => tab.visible)
             .map((tab) => {
@@ -2144,7 +2184,10 @@ export default function App() {
             <button type="button" onClick={() => focusAndAnnounce("month")} className="rounded-full border border-[var(--border-color)] bg-[var(--bg-color)] px-4 min-h-[44px] text-xs font-black inline-flex items-center justify-center cursor-pointer focus-visible:ring-4">Monat</button>
             <button type="button" onClick={() => focusAndAnnounce("name")} className="rounded-full border border-[var(--border-color)] bg-[var(--bg-color)] px-4 min-h-[44px] text-xs font-black inline-flex items-center justify-center cursor-pointer focus-visible:ring-4">Name</button>
             <button type="button" onClick={() => focusAndAnnounce("notes")} className="rounded-full border border-[var(--border-color)] bg-[var(--bg-color)] px-4 min-h-[44px] text-xs font-black inline-flex items-center justify-center cursor-pointer focus-visible:ring-4">Notizen</button>
-            <button type="button" onClick={() => setActiveTab("time")} className="rounded-full border border-[var(--border-color)] bg-[var(--bg-color)] px-4 min-h-[44px] text-xs font-black inline-flex items-center justify-center cursor-pointer focus-visible:ring-4">Zeit</button>
+            {/* Wie die Hauptnavigation: ohne Stempeluhr gibt es die Zeit-Ansicht nicht (0.9.89). */}
+            {accessibility.enableTimeTracking !== false && (
+              <button type="button" onClick={() => setActiveTab("time")} className="rounded-full border border-[var(--border-color)] bg-[var(--bg-color)] px-4 min-h-[44px] text-xs font-black inline-flex items-center justify-center cursor-pointer focus-visible:ring-4">Zeit</button>
+            )}
           </div>
         </div>
       )}
@@ -2423,15 +2466,20 @@ export default function App() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Nach Produkten oder Kategorien suchen (z.B. WeWalk, Tactonom, Schulung)..."
+              id="feld-suche"
               aria-label="Nach Produkten oder Kategorien suchen"
-              className="w-full pl-9 pr-8 min-h-[44px] border border-[var(--border-color)] bg-[var(--input-bg)] text-[var(--text-color)] rounded-[var(--rv-radius-md)] text-xs font-bold focus:border-[var(--border-focus)] outline-none"
+              className="w-full pl-9 pr-11 min-h-[44px] border border-[var(--border-color)] bg-[var(--input-bg)] text-[var(--text-color)] rounded-[var(--rv-radius-md)] text-xs font-bold focus:border-[var(--border-focus)] outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
-                onClick={() => setSearchQuery("")}
+                onClick={() => {
+                  setSearchQuery("");
+                  // Die Taste verschwindet mit dem Suchtext: ohne Rueckgabe faellt der Fokus auf <body>.
+                  document.getElementById("feld-suche")?.focus();
+                }}
                 aria-label="Suche löschen"
-                className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-[var(--text-muted)] hover:text-[var(--text-color)]"
+                className="absolute inset-y-0 right-0 flex items-center justify-center min-w-[44px] text-[var(--text-muted)] hover:text-[var(--text-color)] cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -2500,18 +2548,24 @@ export default function App() {
 
       {/* SEARCH EMPTY STATE */}
       {searchQuery &&
-        !hasVisibleFields(appFields.s1) &&
-        !hasVisibleFields(appFields.s2) &&
-        !hasVisibleFields(appFields.s3) &&
-        !hasVisibleFields(appFields.s4) && (
+        !bereiche.some(
+          (b) =>
+            (activeSectionTab === "all" || activeSectionTab === b.schluessel) && hasVisibleFields(b.felder),
+        ) && (
           <div className="p-8 text-center border-2 border-dashed border-[var(--card-border)] rounded-[var(--rv-radius-lg)] bg-[var(--card-bg)] mb-5 animate-fade-in">
             <p className="text-sm text-[var(--text-muted)]">
               Keine passenden Einträge gefunden für "{searchQuery}".
+              {activeSectionTab !== "all"
+                ? " Der gewählte Bereichsfilter schränkt die Suche ein; wählen Sie „Alle Bereiche“."
+                : ""}
             </p>
             <button
               type="button"
-              onClick={() => setSearchQuery("")}
-              className="mt-3 px-3 py-1.5 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-text)] text-xs font-bold rounded-[var(--rv-radius-sm)] cursor-pointer active:scale-95 transition-all"
+              onClick={() => {
+                setSearchQuery("");
+                document.getElementById("feld-suche")?.focus();
+              }}
+              className="mt-3 px-4 min-h-[44px] inline-flex items-center justify-center bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-text)] text-xs font-bold rounded-[var(--rv-radius-sm)] cursor-pointer active:scale-95 transition-all"
             >
               Suche zurücksetzen
             </button>
@@ -2796,6 +2850,7 @@ export default function App() {
             settings={accessibility}
             onChange={setAccessibility}
             onOpenHelp={() => setActiveTab("help")}
+            onDiktatZustimmungZuruecknehmen={handleDiktatZustimmungZuruecknehmen}
             newFieldName={newFieldName}
             setNewFieldName={setNewFieldName}
             newFieldSection={newFieldSection}
@@ -2973,7 +3028,9 @@ export default function App() {
                   type="button"
                   onClick={() => {
                     triggerHaptic(10);
-                    (document.activeElement as HTMLElement)?.blur();
+                    // Nicht blur(): Der Fokus fiel auf <body>, der naechste Tab begann am Seitenanfang
+                    // ohne Ansage (0.9.89). Die Ueberschrift der Ansicht ist ein ruhiger, ansagender Ort.
+                    document.querySelector<HTMLElement>("[data-ansicht-titel]")?.focus();
                   }}
                   // Gleiche Begruendung wie bei "Zurück" oben.
                   aria-label="Fertig – Eingabe abschließen"

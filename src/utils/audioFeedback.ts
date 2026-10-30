@@ -2,6 +2,13 @@
  * Akustisches Feedback für Zähler-Interaktionen (aus CounterField extrahiert,
  * damit auch die Schnell-Erfassung dieselben Töne nutzt).
  */
+/*
+  EIN Audio-Kontext fuer die ganze App (0.9.89). Bis dahin entstand bei jedem Ton ein neuer und wurde nie
+  geschlossen: schnelles Zaehlen legte Dutzende an. iOS/WebKit begrenzt ihre Zahl, danach wirft der
+  Konstruktor, der Ton fiel stumm aus -- und auf iOS kostet jeder neue Kontext Startzeit je Tipp.
+*/
+let gemeinsamerKontext: AudioContext | null = null;
+
 export const playAudioFeedback = (
   enabled: boolean,
   type: "up" | "down" | "clear",
@@ -12,7 +19,9 @@ export const playAudioFeedback = (
   const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
   if (!AudioContextClass) return;
   try {
-    const ctx = new AudioContextClass();
+    const ctx = gemeinsamerKontext ?? (gemeinsamerKontext = new AudioContextClass());
+    // Browser starten den Kontext erst nach einer Nutzeraktion oder pausieren ihn im Hintergrund.
+    if (ctx.state === "suspended") void ctx.resume();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
 

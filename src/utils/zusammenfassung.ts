@@ -1,6 +1,7 @@
 import { FieldConfig, ReportData, SectionsConfig } from "../types";
 import { formatMonthGerman } from "./dateUtils";
 import { bereichsAnsage, type VorlageMeta } from "./vorlagen";
+import { zeigeAnzahl } from "./stunden";
 
 /**
  * Der Text, den die Vorlesefunktion spricht.
@@ -35,7 +36,7 @@ export function baueZusammenfassung(
     (bereichsFelder || []).forEach((f) => {
       const wert = (daten?.values || {})[f.id];
       if (typeof wert === "number" && wert > 0) {
-        stuecke.push(`${f.label}: ${wert}`);
+        stuecke.push(`${f.label}: ${zeigeAnzahl(wert)}`);
         etwasGefunden = true;
       }
     });

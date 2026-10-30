@@ -35,3 +35,14 @@ export function summiereStunden(
  * gehen. Zähler mit ganzen Schritten sind davon nicht betroffen.
  */
 export const rundeWert = (n: number): number => Math.round(n * 100) / 100;
+
+/**
+ * Zahl fuer die ANZEIGE, deutsch mit Komma: 7,75 statt 7.75. `toFixed` schreibt immer einen
+ * Punkt -- Sprachausgabe und Screenreader lesen den als "Punkt" oder gar nicht als Zahl
+ * (0.9.89). `stellen`: feste Nachkommastellen.
+ */
+export const zeigeZahl = (n: number, stellen = 2): string =>
+  n.toLocaleString("de-DE", { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
+
+/** Zahl ohne feste Nachkommastellen (hoechstens zwei): 3 bleibt 3, 0,5 bleibt 0,5. */
+export const zeigeAnzahl = (n: number): string => n.toLocaleString("de-DE", { maximumFractionDigits: 2 });

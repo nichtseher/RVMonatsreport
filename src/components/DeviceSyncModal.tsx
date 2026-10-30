@@ -32,6 +32,9 @@ import {
 } from "../utils/syncCode";
 import type { ParsedChunk } from "../utils/syncCode";
 import { pruefeSyncPaket, monateImPaket } from "../utils/syncSchema";
+
+/** Mindestlaenge fuer das Passwort des Textcodes (wie bei der Datensicherung). */
+const MIN_PASSWORT_TEXTCODE = 8;
 import { rueckfrageOffen } from "../utils/rueckfrage";
 import ConfirmDialog, { ConfirmRequest } from "./ConfirmDialog";
 
@@ -131,6 +134,10 @@ export default function DeviceSyncModal({
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const scanPurposeRef = useRef<ScanPurpose>("data");
   const receivedRef = useRef<Map<number, ParsedChunk>>(new Map());
+  // Die Kamera liefert ~12 Bilder je Sekunde; stopScanner() wirkt erst spaeter. Ein weiteres Bild des
+  // letzten Teils erfuellte die Vollstaendigkeits-Pruefung erneut und startete den Zusammenbau (bei
+  // Kopplungscodes: eine zweite Verbindung) ein zweites Mal (0.9.89).
+  const zusammenbauLaeuftRef = useRef(false);
   const modalRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -156,6 +163,7 @@ export default function DeviceSyncModal({
   const resetView = useCallback(() => {
     stopScanner();
     receivedRef.current = new Map();
+    zusammenbauLaeuftRef.current = false;
     setMode("select");
     setStatus(null);
     setChunks([]);
@@ -307,7 +315,7 @@ export default function DeviceSyncModal({
         type: "info",
         msg:
           parts.length === 1
-            ? "Bereit. Scannen Sie den QR-Code mit dem anderen Gerät (dort: Sync → Daten empfangen). Keine Kamera zur Hand? Nutzen Sie stattdessen 'Code kopieren' weiter unten."
+            ? "Bereit. Scannen Sie den QR-Code mit dem anderen Gerät (dort: Geräte-Sync → Daten von anderem Gerät übernehmen). Keine Kamera zur Hand? Nutzen Sie stattdessen 'Code kopieren' weiter unten."
             : `Bereit. ${parts.length} QR-Codes rotieren automatisch. Halten Sie die Kamera des anderen Geräts ruhig davor, bis alle Teile empfangen wurden. Keine Kamera zur Hand? Nutzen Sie stattdessen 'Code kopieren' weiter unten.`,
       });
     } catch (err) {
@@ -320,6 +328,7 @@ export default function DeviceSyncModal({
   const beginScan = (purpose: ScanPurpose) => {
     scanPurposeRef.current = purpose;
     receivedRef.current = new Map();
+    zusammenbauLaeuftRef.current = false;
     setReceivedCount(0);
     setExpectedTotal(0);
     setStatus({
@@ -360,6 +369,16 @@ export default function DeviceSyncModal({
 
   // --- Kameraloser Weg: Code kopieren / einfügen ---
   const copyTextCode = async () => {
+    // Ein Passwort schuetzt den Textcode nur, wenn es lang genug ist: 100 000 Runden (das alte Format,
+    // bewusst beibehalten) tragen kein Ein-Zeichen-Passwort. Dieselbe Grenze wie bei der Sicherung.
+    // Ohne Passwort bleibt der Code unverschluesselt -- das steht im Fenster ehrlich daneben.
+    if (sendePasswort && sendePasswort.length < MIN_PASSWORT_TEXTCODE) {
+      setStatus({
+        type: "error",
+        msg: `Das Passwort für den Textcode muss mindestens ${MIN_PASSWORT_TEXTCODE} Zeichen lang sein. Oder lassen Sie das Feld leer – dann ist der Code nicht geschützt.`,
+      });
+      return;
+    }
     // Der Code wird erst beim Kopieren gebaut. Grund: Das Verschlüsseln
     // (PBKDF2, 100 000 Runden) darf nicht bei jedem Tastendruck im
     // Passwortfeld laufen. Kopplungscodes der Live-Verbindung haben keine
@@ -403,7 +422,7 @@ export default function DeviceSyncModal({
           "passwort-noetig":
             "Dieser Code ist mit einem Passwort geschützt. Bitte tragen Sie es unten ein und übernehmen Sie den Code erneut.",
           "passwort-falsch":
-            "Das Passwort passt nicht zu diesem Code. Bitte prüfen Sie es und versuchen Sie es erneut.",
+            "Das Passwort passt nicht zu diesem Code – oder der Code ist unvollständig kopiert. Bitte prüfen Sie beides und versuchen Sie es erneut.",
           unlesbar:
             "Der Code konnte nicht gelesen werden. Bitte erneut vollständig kopieren und einfügen.",
         };
@@ -439,6 +458,7 @@ export default function DeviceSyncModal({
     const existing = map.values().next().value as ParsedChunk | undefined;
     if (existing && (existing.id !== chunk.id || existing.total !== chunk.total)) {
       map.clear();
+      zusammenbauLaeuftRef.current = false;
     }
 
     if (!map.has(chunk.seq)) {
@@ -452,6 +472,8 @@ export default function DeviceSyncModal({
     }
 
     if (map.size === chunk.total) {
+      if (zusammenbauLaeuftRef.current) return;
+      zusammenbauLaeuftRef.current = true;
       stopScanner();
       try {
         const sorted = (Array.from(map.values()) as ParsedChunk[]).sort((a, b) => a.seq - b.seq);
@@ -461,6 +483,7 @@ export default function DeviceSyncModal({
       } catch (err) {
         console.error("Sync assemble error", err);
         map.clear();
+        zusammenbauLaeuftRef.current = false;
         setReceivedCount(0);
         setStatus({
           type: "error",
@@ -509,7 +532,17 @@ export default function DeviceSyncModal({
   // --- Bestätigen (Einmal-Übertragung) ---
   const applyImport = (strategy: "merge" | "replace") => {
     if (!pendingImport) return;
-    onImport(pendingImport, strategy);
+    const ergebnis = onImport(pendingImport, strategy);
+    // `false`: Die App hat das Paket abgelehnt. Bis 0.9.89 stand das Fenster danach weiter auf
+    // "Alle Daten vollstaendig empfangen" und die Tasten taten stumm nichts. Jetzt bleibt das
+    // empfangene Paket erhalten und der Grund steht im Fenster.
+    if (ergebnis === false) {
+      setStatus({
+        type: "error",
+        msg: "Die empfangenen Daten konnten nicht übernommen werden. Ihr Bestand ist unverändert. Bitte versuchen Sie es noch einmal oder starten Sie die Übertragung neu.",
+      });
+      return;
+    }
     setPendingImport(null);
   };
 
@@ -760,7 +793,8 @@ export default function DeviceSyncModal({
 
       {chunks.length > 1 && (
         <>
-          <p className="text-sm font-bold text-[var(--text-color)] mb-3" aria-hidden="true">
+          {/* Nicht mehr aria-hidden: Die Position gehoert zu den Tasten "Vorheriger/Naechster QR-Code" (0.9.89). */}
+          <p className="text-sm font-bold text-[var(--text-color)] mb-3">
             Code {currentChunk + 1} von {chunks.length}
           </p>
           <div
@@ -780,7 +814,9 @@ export default function DeviceSyncModal({
             </button>
             <button
               onClick={() => setIsPlaying((p) => !p)}
-              aria-label={isPlaying ? "Rotation pausieren" : "Rotation fortsetzen"}
+              // Fester Name, Zustand ueber aria-pressed ("gedrueckt" = angehalten). Vorher wechselte der Name
+              // UND aria-pressed zugleich: "Rotation fortsetzen, Umschalter gedrueckt" widersprach sich.
+              aria-label="Rotation pausieren"
               aria-pressed={!isPlaying}
               className="p-3 rounded-full border border-[var(--border-color)] hover:bg-[var(--bg-color)] cursor-pointer"
             >
@@ -814,7 +850,10 @@ export default function DeviceSyncModal({
               <p className="text-[0.75rem] font-bold text-[var(--text-color)] leading-snug">
                 Der QR-Code bleibt auf dem Bildschirm – er verlässt das Gerät nicht.
                 Der <strong>kopierte Textcode</strong> dagegen ist ohne Passwort
-                <strong> nicht verschlüsselt</strong>: Wer ihn hat, kann alle Daten lesen.
+                <strong> nicht verschlüsselt</strong>: Wer ihn hat, kann alle Daten lesen. Beachten Sie: Die
+                Zwischenablage kann je nach Gerät mit anderen Geräten oder einem Konto geteilt werden
+                (zum Beispiel „Telefon-Link“ unter Windows oder die universelle Zwischenablage von Apple)
+                und einen Verlauf führen.
               </p>
               <label htmlFor="sync-passwort" className="block text-[0.75rem] font-black text-[var(--text-color)]">
                 Passwort für den Textcode (freiwillig)
@@ -824,7 +863,7 @@ export default function DeviceSyncModal({
                 type="password"
                 value={sendePasswort}
                 onChange={(e) => setSendePasswort(e.target.value)}
-                placeholder="leer lassen = ohne Schutz"
+                placeholder={`leer lassen = ohne Schutz, sonst mindestens ${MIN_PASSWORT_TEXTCODE} Zeichen`}
                 className="w-full px-3 min-h-[44px] rounded-[var(--rv-radius-sm)] border border-[var(--border-color)] bg-[var(--input-bg)] text-[var(--text-color)] text-sm focus:border-[var(--border-focus)] outline-none"
                 aria-describedby="sync-passwort-hinweis"
               />
@@ -988,8 +1027,9 @@ export default function DeviceSyncModal({
       <p className="text-xs text-[var(--text-muted)] text-center leading-relaxed">
         Sie können dieses Fenster jetzt schließen und normal weiterarbeiten – die Verbindung
         bleibt im Hintergrund bestehen. Änderungen werden alle paar Sekunden zusammengeführt:
-        Pro Monat gewinnt der zuletzt gespeicherte Stand, erfasste Schichten beider Geräte
-        bleiben erhalten. Die Verbindung endet erst, wenn Sie unten trennen oder die App
+        Zähler, Name und Notiz werden je Feld zusammengeführt: Es gewinnt die jüngere Änderung am
+        selben Feld, Eingaben in verschiedenen Feldern bleiben beide erhalten. Das setzt voraus, dass beide
+        Geräte die richtige Uhrzeit haben. Erfasste Schichten beider Geräte bleiben erhalten. Die Verbindung endet erst, wenn Sie unten trennen oder die App
         schließen.
       </p>
       <button
@@ -1151,7 +1191,7 @@ export default function DeviceSyncModal({
                 <strong>nicht</strong> nötig – jeder Code lässt sich auch kopieren und am
                 anderen Gerät einfügen. Die Verbindung läuft direkt von Gerät zu Gerät und ist
                 verschlüsselt. Tipp: Bei sehr großen Datenmengen können Sie alternativ die
-                verschlüsselte Backup-Datei nutzen (Optionen → Backup).
+                verschlüsselte Sicherungsdatei nutzen (Optionen → Datensicherung).
               </p>
             </div>
           )}
@@ -1159,7 +1199,7 @@ export default function DeviceSyncModal({
           {mode === "send" && chunks.length > 0 && (
             <div>
               {renderChunkDisplay(
-                "Öffnen Sie auf dem anderen Gerät die App, wählen Sie Sync → Daten empfangen und halten Sie die Kamera vor diesen Bildschirm."
+                "Öffnen Sie auf dem anderen Gerät die App, wählen Sie Geräte-Sync → Daten von anderem Gerät übernehmen und halten Sie die Kamera vor diesen Bildschirm."
               )}
               <div className="flex justify-center">
                 <button

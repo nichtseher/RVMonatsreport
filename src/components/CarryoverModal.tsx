@@ -103,6 +103,12 @@ export default function CarryoverModal({
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    // Eine geleerte Sollzeit wurde als 0 gespeichert: Das Soll des ganzen Jahres waere 0 gewesen (0.9.89).
+    if (!(localCarryover.dailyTargetHours > 0)) {
+      announceToAriaAndSpeech("Bitte tragen Sie die Sollzeit pro Arbeitstag ein. Sie muss größer als null sein.", true);
+      document.getElementById("target-hours-input")?.focus();
+      return;
+    }
     onSave(localCarryover);
     announceToAriaAndSpeech("Jahreskonto-Einstellungen erfolgreich gespeichert.", true);
     onClose();

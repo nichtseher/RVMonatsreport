@@ -30,7 +30,7 @@ export default function ZielFormular({
     { schluessel: "s1", beschriftung: bereiche.s1.kurz },
     { schluessel: "s2", beschriftung: bereiche.s2.kurz },
     { schluessel: "s3", beschriftung: bereiche.s3.bereich },
-    { schluessel: "s4", beschriftung: "Bürozeit (h)" },
+    { schluessel: "s4", beschriftung: "Arbeitszeit (h)" },
   ];
 
   return (
@@ -96,10 +96,17 @@ export default function ZielFormular({
               type="number"
               min="1"
               max="999"
-              value={goalsConfig[schluessel] || ""}
+              // Nicht steuerbar: Ein leeres Feld wurde sofort zu "1", und die naechste Ziffer machte "15"
+              // daraus. Geschrieben wird nur ein gueltiger Wert; beim Verlassen zeigt das Feld wieder den
+              // gespeicherten (0.9.89).
+              defaultValue={goalsConfig[schluessel] || ""}
               onChange={(e) => {
-                const wert = Math.max(1, parseInt(e.target.value) || 0);
-                updateGoalsConfig({ ...goalsConfig, [schluessel]: wert });
+                const wert = parseInt(e.target.value, 10);
+                if (!Number.isFinite(wert) || wert < 1) return;
+                updateGoalsConfig({ ...goalsConfig, [schluessel]: Math.min(999, wert) });
+              }}
+              onBlur={(e) => {
+                e.target.value = String(goalsConfig[schluessel] || "");
               }}
               className="w-full min-h-[44px] px-3 py-2 border border-[var(--border-color)] bg-[var(--input-bg)] text-[var(--text-color)] text-base font-bold rounded-[var(--rv-radius-md)] outline-none focus:border-[var(--border-focus)]"
               disabled={!goalsConfig.enabled}

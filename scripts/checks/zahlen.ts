@@ -2,6 +2,8 @@ import { gruppe, pruefe, gleich, wahr } from "../helfer";
 import { istStundenFeld, summiereStunden, rundeWert } from "../../src/utils/stunden";
 import { sollWerktage, werktageImMonat } from "../../src/utils/jahreskonto";
 import { VORLAGEN } from "../../src/utils/vorlagen";
+import { zeigeZahl, zeigeAnzahl } from "../../src/utils/stunden";
+import { baueZusammenfassung } from "../../src/utils/zusammenfassung";
 
 /*
   Zahlen, die im Bericht an die Vertriebsleitung stehen (0.9.85).
@@ -85,4 +87,28 @@ pruefe("Jahreswechsel: Dezember ist vom Januar aus gesehen noch Zukunft, im Folg
   const januar = new Date(2027, 0, 15);
   gleich(sollWerktage("2026-12", januar), 23);
   gleich(sollWerktage("2027-02", januar), 0);
+});
+
+gruppe("Anzeige mit Komma (0.9.89)");
+
+pruefe("Zahlen werden deutsch geschrieben, mit festen oder freien Nachkommastellen", () => {
+  gleich(zeigeZahl(7.75, 2), "7,75");
+  gleich(zeigeZahl(8, 2), "8,00");
+  gleich(zeigeZahl(4, 1), "4,0");
+  gleich(zeigeZahl(-184, 2), "-184,00");
+  gleich(zeigeZahl(1234.5, 2), "1.234,50");
+  gleich(zeigeAnzahl(3), "3");
+  gleich(zeigeAnzahl(0.5), "0,5");
+  gleich(zeigeAnzahl(2.25), "2,25");
+});
+
+pruefe("die vorgelesene Zusammenfassung nennt Dezimalzahlen mit Komma", () => {
+  const v = VORLAGEN[0];
+  const text = baueZusammenfassung(
+    { month: "2026-10", name: "M", notes: "", values: { std_buero: 7.75 } },
+    v.felder,
+    v,
+  );
+  wahr(text.includes("7,75"), text);
+  wahr(!text.includes("7.75"), text);
 });

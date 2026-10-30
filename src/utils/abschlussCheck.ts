@@ -1,4 +1,5 @@
 import { AccessibilitySettings, ReportData } from "../types";
+import { zeigeZahl } from "./stunden";
 
 /**
  * Plausibilitaetspruefung vor dem Senden an die Vertriebsleitung.
@@ -53,7 +54,7 @@ export function pruefeMonatsabschluss(
       (typeof werte.std_aussendienst === "number" ? werte.std_aussendienst : 0);
     if (Math.abs(schichtStunden - eingetrageneStunden) > STUNDEN_TOLERANZ) {
       warnungen.push(
-        `Die Stunden im Report (${eingetrageneStunden.toFixed(1)} h) weichen von der Stempeluhr-Summe (${schichtStunden.toFixed(1)} h) ab.`,
+        `Die Stunden im Report (${zeigeZahl(eingetrageneStunden, 1)} h) weichen von der Stempeluhr-Summe (${zeigeZahl(schichtStunden, 1)} h) ab.`,
       );
     }
   }

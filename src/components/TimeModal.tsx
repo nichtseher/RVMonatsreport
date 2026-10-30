@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { formatMonthGerman } from "../utils/dateUtils";
 import { sollWerktage } from "../utils/jahreskonto";
+import { zeigeZahl, zeigeAnzahl } from "../utils/stunden";
 import { 
   Clock, 
   Calendar, 
@@ -240,7 +241,7 @@ export default function TimeModal({
                 <div className="text-sm space-y-1 leading-relaxed">
                   <p className="font-black text-sm">Arbeitszeit- &amp; Urlaubskonto</p>
                   <p className="text-[var(--text-muted)]">
-                    Sollzeit: <strong className="text-[var(--text-color)]">{(carryover.dailyTargetHours * 5).toFixed(1)}h/Woche</strong> | 
+                    Sollzeit: <strong className="text-[var(--text-color)]">{zeigeZahl(carryover.dailyTargetHours * 5, 1)}h/Woche</strong> | 
                     Jahresanspruch: <strong className="text-[var(--text-color)]">{carryover.regularVacationEntitlement + carryover.additionalVacationEntitlement} Tage</strong>
                   </p>
                 </div>
@@ -280,12 +281,12 @@ export default function TimeModal({
                   <div className="space-y-2 mt-1">
                     <div className="flex justify-between text-xs font-bold">
                       <span className="text-[var(--text-muted)]">Übertrag (Start):</span>
-                      <span className="font-mono font-bold">{carryover.overtimeCarryover.toFixed(2)}h</span>
+                      <span className="font-mono font-bold">{zeigeZahl(carryover.overtimeCarryover, 2)}h</span>
                     </div>
                     <div className="flex justify-between text-xs font-bold">
                       <span className="text-[var(--text-muted)]">Aufbau im Jahr:</span>
                       <span className="font-mono font-bold">
-                        {yearlyOvertime.totalOvertimeAccumulated >= 0 ? "+" : ""}{yearlyOvertime.totalOvertimeAccumulated.toFixed(2)}h
+                        {yearlyOvertime.totalOvertimeAccumulated >= 0 ? "+" : ""}{zeigeZahl(yearlyOvertime.totalOvertimeAccumulated, 2)}h
                       </span>
                     </div>
                     <div className="border-t border-dashed border-[var(--card-border)] pt-2 mt-2 flex justify-between items-baseline">
@@ -297,7 +298,7 @@ export default function TimeModal({
                             ? "text-[var(--danger-text)]" 
                             : "text-[var(--text-color)]"
                       }`}>
-                        {yearlyOvertime.totalBalance >= 0 ? "+" : ""}{yearlyOvertime.totalBalance.toFixed(2)}h
+                        {yearlyOvertime.totalBalance >= 0 ? "+" : ""}{zeigeZahl(yearlyOvertime.totalBalance, 2)}h
                       </span>
                     </div>
                   </div>
@@ -306,7 +307,7 @@ export default function TimeModal({
                 <div className="mt-4 pt-3 border-t border-[var(--card-border)] flex justify-between items-center text-[0.75rem] font-bold text-[var(--text-muted)]">
                   <span>Sollzeit:</span>
                   <span className="bg-[var(--bg-color)] px-2 py-0.5 rounded text-[var(--text-color)] font-black">
-                    {(carryover.dailyTargetHours * 5).toFixed(1)}h/Woche
+                    {zeigeZahl(carryover.dailyTargetHours * 5, 1)}h/Woche
                   </span>
                 </div>
               </div>
@@ -330,11 +331,11 @@ export default function TimeModal({
                     </div>
                     <div className="flex justify-between text-xs font-bold">
                       <span className="text-[var(--text-muted)]">Resturlaub Übertrag:</span>
-                      <span className="font-mono font-bold">+{carryover.vacationCarryover} Tage</span>
+                      <span className="font-mono font-bold">{carryover.vacationCarryover >= 0 ? "+" : ""}{zeigeAnzahl(carryover.vacationCarryover)} Tage</span>
                     </div>
                     <div className="flex justify-between text-xs font-bold">
                       <span className="text-[var(--text-muted)]">Genommen (YTD):</span>
-                      <span className="font-mono font-bold text-[var(--danger-text)]">-{yearlyVacation.totalUrlaubTaken} Tage</span>
+                      <span className="font-mono font-bold text-[var(--danger-text)]">{yearlyVacation.totalUrlaubTaken > 0 ? "-" : ""}{zeigeAnzahl(yearlyVacation.totalUrlaubTaken)} Tage</span>
                     </div>
                     <div className="border-t border-dashed border-[var(--card-border)] pt-2 mt-2 flex justify-between items-baseline">
                       <span className="text-xs font-bold text-[var(--text-color)]">Resturlaub aktuell:</span>
@@ -367,7 +368,8 @@ export default function TimeModal({
               </h4>
 
               <div className="overflow-hidden rounded-[var(--rv-radius-md)] border border-[var(--card-border)] bg-[var(--bg-color)]">
-                <div className="overflow-x-auto">
+                {/* Seitwaerts scrollbar auf schmalen Geraeten: per Tastatur erreichbar, benannt, ausdruecklich gewollt. */}
+                <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabelle der Monatsstunden, seitwärts scrollbar" data-scroll-x="absicht">
                   <table className="w-full text-left border-collapse text-[0.75rem]" aria-label="Monatliche Arbeitszeit-Aufschlüsselung">
                     <thead>
                       <tr className="bg-[var(--bg-color)] border-b border-[var(--card-border)] text-[var(--text-color)] font-black">
@@ -380,12 +382,12 @@ export default function TimeModal({
                     <tbody className="divide-y divide-[var(--border-color)] text-[var(--text-muted)] font-bold">
                       {yearlyOvertime.monthsCalculated.map((mRow, idx) => (
                         <tr key={idx} className="hover:bg-[var(--bg-color)]">
-                          <td className="p-2.5 font-black text-[var(--text-color)]">{formatMonthGerman(mRow.month)}</td>
+                          <th scope="row" className="p-2.5 font-black text-left text-[var(--text-color)]">{formatMonthGerman(mRow.month)}</th>
                           <td className="p-2.5 text-right font-bold font-mono text-[var(--text-color)]">
-                            {mRow.ist.toFixed(2)}h
+                            {zeigeZahl(mRow.ist, 2)}h
                           </td>
                           <td className="p-2.5 text-right font-mono">
-                            {mRow.soll.toFixed(2)}h
+                            {zeigeZahl(mRow.soll, 2)}h
                           </td>
                           <td className={`p-2.5 text-right font-black font-mono ${
                             mRow.diff > 0 
@@ -394,7 +396,7 @@ export default function TimeModal({
                                 ? "text-[var(--danger-text)]" 
                                 : "text-[var(--text-color)]"
                           }`}>
-                            {mRow.diff >= 0 ? "+" : ""}{mRow.diff.toFixed(2)}h
+                            {mRow.diff >= 0 ? "+" : ""}{zeigeZahl(mRow.diff, 2)}h
                           </td>
                         </tr>
                       ))}

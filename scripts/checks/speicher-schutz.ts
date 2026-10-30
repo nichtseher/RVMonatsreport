@@ -129,3 +129,12 @@ pruefe("nicht fällige Fälle sagen nichts an", () => {
   gleich(beurteileSicherung(vorTagen(2), JETZT, true).ansage, "");
   gleich(beurteileSicherung(null, JETZT, false).ansage, "");
 });
+
+pruefe("eine Sicherung aus der Zukunft löst die Erinnerung aus, statt sie zu verhindern (0.9.89)", () => {
+  const zukunft = new Date(JETZT.getTime() + 5 * 86400000).toISOString();
+  const u = beurteileSicherung(zukunft, JETZT, true);
+  gleich(u.faellig, true);
+  wahr(u.ansage.includes("Zukunft"), u.ansage);
+  // Ohne Inhalt bleibt es still, wie bei jeder anderen Konstellation.
+  gleich(beurteileSicherung(zukunft, JETZT, false).faellig, false);
+});

@@ -871,3 +871,34 @@ input[type="range"].rv-slider::-moz-range-thumb {
   border-color: var(--border-color, #8290a5);
   color: var(--text-color, #0f172a);
 }
+
+/*
+  Windows-Kontrastdesigns (forced-colors, 0.9.89). Der Browser ersetzt dann alle Hintergrundfarben durch
+  die Systemfarben -- und der Schalter (Spur UND Knopf waren nur durch ihre Hintergrundfarbe unterscheidbar)
+  sah in beiden Zustaenden gleich aus: ein leerer Rahmen. Die Zielgruppe nutzt genau diese Designs. Hier
+  stehen Systemfarben, nie unsere Variablen; der Zustand liegt in aria-checked / aria-pressed.
+*/
+@media (forced-colors: active) {
+  [role="switch"] > span[aria-hidden="true"] {
+    forced-color-adjust: none;
+    background-color: Canvas;
+    border-color: ButtonText;
+  }
+  [role="switch"][aria-checked="true"] > span[aria-hidden="true"] {
+    background-color: Highlight;
+    border-color: Highlight;
+  }
+  [role="switch"] > span[aria-hidden="true"] > span {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+  [role="switch"][aria-checked="true"] > span[aria-hidden="true"] > span {
+    background-color: HighlightText;
+  }
+  /* Gewaehlte Auswahltasten und die aktuelle Station der Navigation: ein sichtbarer Rahmen statt nur Farbe. */
+  button[aria-pressed="true"],
+  [aria-current="page"] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}

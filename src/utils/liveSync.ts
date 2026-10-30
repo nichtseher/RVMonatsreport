@@ -11,7 +11,7 @@
  * Verbindung läuft direkt zwischen den Geräten im selben (W)LAN.
  */
 
-import { kanalTeilGueltig } from "./syncSchema";
+import { kanalTeilGueltig, MAX_KANAL_ZEICHEN } from "./syncSchema";
 
 const CHANNEL_PART_SIZE = 60000; // Zeichen pro DataChannel-Nachricht
 const LIVE_SEND_INTERVAL_MS = 3000; // Abgleich-Intervall
@@ -143,6 +143,14 @@ function handleMessage(raw: string) {
     incoming = { id: msg.id, total: msg.total, parts: new Map() };
   }
   incoming.parts.set(msg.seq, msg.data);
+  // Gesamtlaenge begrenzen, bevor weitere Teile gesammelt werden: sonst waechst der Speicher
+  // mit dem, was ein gekoppeltes Geraet schickt.
+  let zeichen = 0;
+  for (const teil of incoming.parts.values()) zeichen += teil.length;
+  if (zeichen > MAX_KANAL_ZEICHEN) {
+    incoming = null;
+    return;
+  }
   if (incoming.parts.size < incoming.total) return;
 
   const fullData = Array.from(

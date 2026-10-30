@@ -130,7 +130,15 @@ export default function ConfirmDialog({ request, onClose, announce }: ConfirmDia
       clearTimeout(focusTimer);
       window.removeEventListener("keydown", handleKeyDown);
       // Fokus dorthin zurueck, wo der Nutzer war
-      previouslyActiveRef.current?.focus();
+      /*
+        War das ausloesende Element ein Eintrag, den die Bestaetigung geloescht hat (Schicht,
+        Bestandsposten, Kategorie), fuehrt focus() ins Leere und der Fokus faellt auf <body>:
+        Der naechste Tab beginnt am Seitenanfang, ohne Ansage (0.9.89). Dann auf die Ueberschrift
+        der Ansicht -- sie traegt tabindex="-1" und wird beim Ansichtswechsel ohnehin angesprungen.
+      */
+      const zurueck = previouslyActiveRef.current;
+      if (zurueck && zurueck.isConnected) zurueck.focus();
+      else document.querySelector<HTMLElement>("[data-ansicht-titel]")?.focus();
     };
   }, [isOpen]);
 
@@ -195,7 +203,9 @@ export default function ConfirmDialog({ request, onClose, announce }: ConfirmDia
           </div>
 
           <div
-            className={`flex flex-col-reverse gap-2.5 pt-1 ${
+            // Keine umgekehrte Spalte: Die Reihenfolge im Quelltext (Abbrechen, Alternative, Bestaetigen)
+            // ist die Reihenfolge auf dem Bildschirm und fuer Tab und Screenreader (WCAG 2.4.3).
+            className={`flex flex-col gap-2.5 pt-1 ${
               request.alternative ? "" : "sm:flex-row"
             }`}
           >

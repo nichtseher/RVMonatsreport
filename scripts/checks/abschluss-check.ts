@@ -82,7 +82,8 @@ pruefe("abweichende Stundensummen werden gemeldet", () => {
     timeLogs: [schicht("2026-08-03", 4, 4)],
   };
   const w = pruefeMonatsabschluss(daten, anAus);
-  wahr(w.some((t) => t.includes("4.0 h") && t.includes("8.0 h")), JSON.stringify(w));
+  // Mit Komma, wie es die App zeigt und Sprachausgabe/Screenreader lesen koennen (0.9.89).
+  wahr(w.some((t) => t.includes("4,0 h") && t.includes("8,0 h")), JSON.stringify(w));
 });
 
 pruefe("eine Abweichung von genau einer Stunde wird noch geduldet", () => {

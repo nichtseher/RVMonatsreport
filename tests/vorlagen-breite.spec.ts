@@ -253,7 +253,9 @@ for (const v of VORLAGEN) {
             await page.getByRole("button", { name: klick }).first().click();
           }
           if (ansicht.name === "Formular") await page.getByRole("spinbutton").first().waitFor({ state: "visible", timeout: 20_000 });
-          await page.getByRole("heading", { name: ansicht.warten }).first().waitFor({ state: "visible", timeout: 20_000 }).catch(() => undefined);
+          await page.getByRole("heading", { name: ansicht.warten }).first().waitFor({ state: "visible", timeout: 20_000 });
+          // Kein .catch: Bis 0.9.89 schluckte es das Warten. Oeffnete der Klickweg die Ansicht nicht, mass
+          // die Pruefung das Menue und meldete gruen -- dieselbe Luecke wie bei `manage` (0.9.18 bis 0.9.21).
           // Der CI-Läufer hat keine Segoe UI und weicht auf eine breitere Schrift aus; lokal
           // wäre der Fehler unsichtbar. Verdana misst 408 px, wo der Läufer 412 hat.
           await page.addStyleTag({ content: "*{font-family:Verdana,'DejaVu Sans',sans-serif !important}" });

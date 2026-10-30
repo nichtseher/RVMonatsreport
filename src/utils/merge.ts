@@ -134,7 +134,15 @@ function gewinnerVon<T extends Zaehlerstand>(a: T, b: T, id: string): T {
   const inA = Object.prototype.hasOwnProperty.call(a.values || {}, id);
   const inB = Object.prototype.hasOwnProperty.call(b.values || {}, id);
   // Nur eine Seite kennt das Feld -> diese gewinnt.
-  return !inB ? a : !inA ? b : zeitVon(a, id) >= zeitVon(b, id) ? a : b;
+  if (!inB) return a;
+  if (!inA) return b;
+  const za = zeitVon(a, id);
+  const zb = zeitVon(b, id);
+  if (za !== zb) return za > zb ? a : b;
+  // Gleicher Zeitstempel, verschiedener Wert: Bis 0.9.89 gewann die zuerst genannte Seite -- jedes Geraet
+  // ruft den Abgleich mit sich selbst als erstem Argument auf, beide behielten also dauerhaft ihren eigenen
+  // Wert. Nach dem Inhalt entscheiden, damit beide dieselbe Seite waehlen.
+  return String(a.values[id]) >= String(b.values[id]) ? a : b;
 }
 
 export function mergeValues(

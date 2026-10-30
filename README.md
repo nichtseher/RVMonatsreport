@@ -6,7 +6,7 @@ optimiert für blinde und sehbehinderte Mitarbeitende.
 Die App heißt **RV Mobil** — im Fenstertitel, unter dem Symbol auf dem
 Startbildschirm, in Systemmeldungen und in der Fußzeile. **RV Report** ist der
 Name der ersten Seite, auf der die Zählerstände eingetragen werden; daneben
-gibt es RV Zeit, RV Analyse und RV Archiv. Das Code-Verzeichnis heißt aus
+gibt es RV Zeit und RV Archiv; die Analyse liegt unter „Mehr“. Das Code-Verzeichnis heißt aus
 historischen Gründen weiterhin `RVMonatsreport`.
 
 ## Datenschutz & Architektur (DSGVO)
@@ -23,10 +23,12 @@ Die App ist **komplett serverlos** konzipiert:
   Safari → Apple). Die App fragt vor der ersten Nutzung ausdrücklich
   nach und merkt sich die Antwort; wer ablehnt, tippt. Bis 0.9.37 war
   das weder hier noch in der Hilfe erwähnt.
-- **Geräte-Sync per QR-Code:** Die Übertragung zwischen zwei Geräten läuft rein
-  optisch von Bildschirm zu Kamera – offline, ohne Server, ohne Internet.
-  Große Datenmengen werden komprimiert und auf mehrere rotierende QR-Codes
-  aufgeteilt.
+- **Geräte-Sync ohne Server:** Zwei Geräte tauschen ihre Daten per QR-Code
+  (optisch von Bildschirm zu Kamera, große Datenmengen werden komprimiert und
+  auf mehrere rotierende Codes aufgeteilt), per kopiertem Textcode (`RVC1:`
+  unverschlüsselt, `RVC2:` mit Passwort) oder über eine Live-Verbindung
+  (WebRTC ohne STUN/TURN-Server; dafür sind zwei Kopplungscodes nötig). Es gibt
+  keinen Relay- und keinen Signalisierungsserver.
 - **Bericht an VL senden:** Der Excel-Report wird über den System-Teilen-Dialog
   (z. B. E-Mail) weitergegeben – erst nach ausdrücklicher Nutzeraktion.
 - **Erinnerung:** Die App erinnert ab dem 8. des Monats beim Öffnen lokal an die

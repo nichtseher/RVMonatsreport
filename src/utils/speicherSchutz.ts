@@ -166,6 +166,17 @@ export function beurteileSicherung(
 
   const tage = Math.floor((jetzt.getTime() - letzte.getTime()) / 86400000);
 
+  // Eine Sicherung "aus der Zukunft" (die Uhr ging beim Sichern falsch oder wurde zurueckgestellt) ergab
+  // negative Tage und damit NIE eine Erinnerung (0.9.89). Das ist wie ein unlesbarer Zeitpunkt zu behandeln.
+  if (tage < 0) {
+    return {
+      faellig: true,
+      tage,
+      ansage:
+        "Der Zeitpunkt der letzten Datensicherung liegt in der Zukunft. Bitte prüfen Sie die Uhr Ihres Geräts und erstellen Sie eine neue Sicherung.",
+    };
+  }
+
   if (tage < SICHERUNG_FAELLIG_NACH_TAGEN) {
     return { faellig: false, tage, ansage: "" };
   }
@@ -249,7 +260,9 @@ export async function baueRettungsPaket(): Promise<string> {
       appFields: ausLocal(feldSchluessel(ladeVorlagenWahl())),
       carryover: ausLocal("aussendienst_pwa_carryover_v2"),
       history: await ausIdb("aussendienst_pwa_history"),
-      reportData: await ausIdb("aussendienst_pwa_data"),
+      // Die Notfallkopie kann juenger sein als der Stand in IndexedDB (ein Schreiben, das beim Absturz noch
+      // nicht bestaetigt war); die App bevorzugt sie beim Start ebenso. Sonst ist die Rettungsdatei aelter.
+      reportData: ausLocal("aussendienst_pwa_emergency_data") ?? (await ausIdb("aussendienst_pwa_data")),
       // Reiner Hinweis für den Menschen, der die Datei später ansieht. Die
       // Struktur-Prüfung toleriert unbekannte Zusatzfelder ausdrücklich.
       gerettetAm: new Date().toISOString(),

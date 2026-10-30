@@ -10,7 +10,7 @@ import {
 import AnsichtsKopf from "./AnsichtsKopf";
 import { ReportData, SectionsConfig, HistoryRecord } from "../types";
 import { findeVorlage, bereichsTitel } from "../utils/vorlagen";
-import { summiereStunden } from "../utils/stunden";
+import { summiereStunden, zeigeAnzahl } from "../utils/stunden";
 
 interface StatsModalProps {
   reportData: ReportData;
@@ -220,7 +220,7 @@ export default function StatsModal({
 
                 <div className="p-3 sm:p-4 rounded-[var(--rv-radius-lg)] border border-[var(--card-border)] bg-[var(--cat-1-soft)] text-center">
                   <span className="block text-[0.75rem] font-black hyphens-auto break-words text-[var(--cat-1-text)] mb-1">
-                    Vorführungen
+                    {vorlage.bereiche.s1.bereich}
                   </span>
                   <span className="text-3xl font-black text-[var(--cat-1-text)]">
                     {currentS1}
@@ -232,7 +232,7 @@ export default function StatsModal({
 
                 <div className="p-3 sm:p-4 rounded-[var(--rv-radius-lg)] border border-[var(--card-border)] bg-[var(--cat-2-soft)] text-center">
                   <span className="block text-[0.75rem] font-black hyphens-auto break-words text-[var(--cat-2-text)] mb-1">
-                    Schulungen
+                    {vorlage.bereiche.s2.bereich}
                   </span>
                   <span className="text-3xl font-black text-[var(--cat-2-text)]">
                     {currentS2}
@@ -242,15 +242,28 @@ export default function StatsModal({
                   </span>
                 </div>
 
-                <div className="p-3 sm:p-4 rounded-[var(--rv-radius-lg)] border border-[var(--card-border)] bg-[var(--cat-4-soft)] text-center">
-                  <span className="block text-[0.75rem] font-black hyphens-auto break-words text-[var(--cat-4-text)] mb-1">
-                    Bürozeit
+                {/* Bereich 3 fehlte hier, obwohl "Aktivitaeten" Bereich 1 bis 3 summiert (0.9.89): die Kacheln ergaben nicht die Summe. */}
+                <div className="p-3 sm:p-4 rounded-[var(--rv-radius-lg)] border border-[var(--card-border)] bg-[var(--cat-3-soft)] text-center">
+                  <span className="block text-[0.75rem] font-black hyphens-auto break-words text-[var(--cat-3-text)] mb-1">
+                    {vorlage.bereiche.s3.bereich}
                   </span>
-                  <span className="text-3xl font-black text-[var(--cat-4-text)]">
-                    {currentHours}h
+                  <span className="text-3xl font-black text-[var(--cat-3-text)]">
+                    {currentS3}
                   </span>
                   <span className="block text-[0.75rem] text-[var(--text-muted)] font-bold mt-1">
-                    Arbeitszeit ca.
+                    Bereich 3
+                  </span>
+                </div>
+
+                <div className="p-3 sm:p-4 rounded-[var(--rv-radius-lg)] border border-[var(--card-border)] bg-[var(--cat-4-soft)] text-center">
+                  <span className="block text-[0.75rem] font-black hyphens-auto break-words text-[var(--cat-4-text)] mb-1">
+                    Arbeitszeit
+                  </span>
+                  <span className="text-3xl font-black text-[var(--cat-4-text)]">
+                    {zeigeAnzahl(currentHours)}h
+                  </span>
+                  <span className="block text-[0.75rem] text-[var(--text-muted)] font-bold mt-1">
+                    Büro und Außendienst, ca.
                   </span>
                 </div>
               </div>
@@ -276,7 +289,7 @@ export default function StatsModal({
                     <div className="flex flex-col md:flex-row items-center justify-around gap-6 py-4">
                       {/* Modern CSS Stacked Ring or Dynamic SVG Pie Chart */}
                       <div className="relative w-40 h-40 flex items-center justify-center">
-                        <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                        <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
                           {(() => {
                             let accumulatedPercent = 0;
                             const r = 40;
@@ -363,7 +376,7 @@ export default function StatsModal({
               {/* Tabular View */}
               {viewType === "table" && (
                 <div className="overflow-hidden rounded-[var(--rv-radius-lg)] border border-[var(--card-border)] bg-[var(--bg-color)]">
-                  <table className="w-full text-left border-collapse text-xs">
+                  <table className="w-full text-left border-collapse text-xs" aria-label="Aktivitäten dieses Monats nach Bereich">
                     <thead>
                       <tr className="bg-[var(--bg-color)] border-b border-[var(--card-border)] text-[var(--text-color)] font-black">
                         <th className="p-4">Bereich / Kategorie</th>
@@ -373,23 +386,23 @@ export default function StatsModal({
                     </thead>
                     <tbody className="divide-y divide-[var(--border-color)] text-[var(--text-muted)] font-bold">
                       <tr>
-                        <td className="p-4 font-bold text-[var(--text-color)]">{bereichsTitel(vorlage, "s1")}</td>
+                        <th scope="row" className="p-4 font-bold text-left text-[var(--text-color)]">{bereichsTitel(vorlage, "s1")}</th>
                         <td className="p-4 text-right font-black text-[var(--cat-1-text)]">{currentS1}</td>
                         <td className="p-4 text-right">{totalActions > 0 ? ((currentS1 / totalActions) * 100).toFixed(1) : "0"}%</td>
                       </tr>
                       <tr>
-                        <td className="p-4 font-bold text-[var(--text-color)]">{bereichsTitel(vorlage, "s2")}</td>
+                        <th scope="row" className="p-4 font-bold text-left text-[var(--text-color)]">{bereichsTitel(vorlage, "s2")}</th>
                         <td className="p-4 text-right font-black text-[var(--cat-2-text)]">{currentS2}</td>
                         <td className="p-4 text-right">{totalActions > 0 ? ((currentS2 / totalActions) * 100).toFixed(1) : "0"}%</td>
                       </tr>
                       <tr>
-                        <td className="p-4 font-bold text-[var(--text-color)]">{bereichsTitel(vorlage, "s3")}</td>
+                        <th scope="row" className="p-4 font-bold text-left text-[var(--text-color)]">{bereichsTitel(vorlage, "s3")}</th>
                         <td className="p-4 text-right font-black text-[var(--cat-3-text)]">{currentS3}</td>
                         <td className="p-4 text-right">{totalActions > 0 ? ((currentS3 / totalActions) * 100).toFixed(1) : "0"}%</td>
                       </tr>
                       <tr className="bg-[var(--bg-color)] font-bold">
-                        <td className="p-4 text-[var(--text-color)]">Arbeitszeit (Bürostunden ca.)</td>
-                        <td className="p-4 text-right font-black text-[var(--cat-4-text)]">{currentHours}h</td>
+                        <th scope="row" className="p-4 text-left text-[var(--text-color)]">Arbeitszeit (Büro und Außendienst, ca.)</th>
+                        <td className="p-4 text-right font-black text-[var(--cat-4-text)]">{zeigeAnzahl(currentHours)}h</td>
                         <td className="p-4 text-right">-</td>
                       </tr>
                     </tbody>
@@ -425,10 +438,10 @@ export default function StatsModal({
                         </span>
                       </h3>
 
-                      {/* SVG Multiline Trend Line Chart */}
-                      <div className="w-full overflow-x-auto">
+                      {/* SVG Multiline Trend Line Chart -- die Tabelle (Umschalter "Tabelle") traegt dieselben Werte. */}
+                      <div className="w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Liniendiagramm der Monatsverläufe, seitwärts scrollbar. Dieselben Werte stehen in der Tabelle." data-scroll-x="absicht">
                         <div className="min-w-[450px] h-64 relative pt-4 pr-4">
-                          <svg className="w-full h-full" viewBox="0 0 500 220">
+                          <svg className="w-full h-full" viewBox="0 0 500 220" aria-hidden="true" focusable="false">
                             {(() => {
                               const paddingLeft = 35;
                               const paddingRight = 15;
@@ -574,25 +587,26 @@ export default function StatsModal({
                   {/* Tabular View */}
                   {viewType === "table" && (
                     <div className="overflow-hidden rounded-[var(--rv-radius-lg)] border border-[var(--card-border)] bg-[var(--bg-color)]">
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse text-xs min-w-[500px]">
+                      {/* Seitwaerts scrollbar auf schmalen Geraeten: per Tastatur erreichbar, benannt, ausdruecklich gewollt. */}
+                      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabelle des Monatsverlaufs, seitwärts scrollbar" data-scroll-x="absicht">
+                        <table className="w-full text-left border-collapse text-xs min-w-[500px]" aria-label="Monatsverlauf">
                           <thead>
                             <tr className="bg-[var(--bg-color)] border-b border-[var(--card-border)] text-[var(--text-color)] font-black">
                               <th className="p-4">Monat</th>
-                              <th className="p-4 text-right text-[var(--cat-1-text)]">1. Vorführungen</th>
-                              <th className="p-4 text-right text-[var(--cat-2-text)]">2. Schulungen</th>
-                              <th className="p-4 text-right text-[var(--cat-3-text)]">3. Spezial</th>
-                              <th className="p-4 text-right text-[var(--cat-4-text)]">Bürozeit (h)</th>
+                              <th className="p-4 text-right text-[var(--cat-1-text)]">{bereichsTitel(vorlage, "s1")}</th>
+                              <th className="p-4 text-right text-[var(--cat-2-text)]">{bereichsTitel(vorlage, "s2")}</th>
+                              <th className="p-4 text-right text-[var(--cat-3-text)]">{bereichsTitel(vorlage, "s3")}</th>
+                              <th className="p-4 text-right text-[var(--cat-4-text)]">Arbeitszeit (h)</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[var(--border-color)] text-[var(--text-muted)] font-bold">
                             {sortedMonths.map((m, idx) => (
                               <tr key={idx} className="hover:bg-[var(--bg-color)]">
-                                <td className="p-4 font-black text-[var(--text-color)]">{formatMonthGerman(m.month)}</td>
+                                <th scope="row" className="p-4 font-black text-left text-[var(--text-color)]">{formatMonthGerman(m.month)}</th>
                                 <td className="p-4 text-right font-black">{m.s1}</td>
                                 <td className="p-4 text-right font-black">{m.s2}</td>
                                 <td className="p-4 text-right font-black">{m.s3}</td>
-                                <td className="p-4 text-right font-black">{m.hours}h</td>
+                                <td className="p-4 text-right font-black">{zeigeAnzahl(m.hours)}h</td>
                               </tr>
                             ))}
                           </tbody>

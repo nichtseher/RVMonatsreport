@@ -20,6 +20,9 @@ concurrency:
 
 jobs:
   build-and-deploy:
+    # Ein haengender Lauf blockierte bis zum Standardlimit von sechs Stunden die Veroeffentlichung
+    # (concurrency-Gruppe "pages"). Der Soll-Lauf dauert 25 bis 40 Minuten.
+    timeout-minutes: 90
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -32,6 +35,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
 
       # npm ci statt npm install: installiert exakt die package-lock.json.
       # Mit "npm install" durfte die Aktion neuere Versionen innerhalb der
@@ -72,7 +76,8 @@ jobs:
 
       - name: Bekannte Sicherheitsluecken melden
         # Nur Bericht, kein Abbruch: Ein neuer Fund in einer Unterabhaengigkeit
-        # soll nicht die Veroeffentlichung einer fertigen Version blockieren.
+        # soll nicht die Veroeffentlichung einer fertigen Version blockieren. Seit 0.9.90 liegen Express und
+        # die Build-Werkzeuge in devDependencies; `--omit=dev` meldet also nur, was die Seite wirklich ausliefert.
         run: npm audit --omit=dev || true
 
       - name: Build Application
@@ -91,6 +96,18 @@ jobs:
       # gebaut wird nicht noch einmal, darum nicht `npm run check:prod`.
       - name: Gebauten Stand pruefen
         run: npx playwright test --config=playwright.prod.config.ts
+
+      # Die Berichte der Oberflaechenpruefung (Trace mit Bildern und Netzwerk, Fehlerseite) liegen nur auf
+      # dem Runner und verfielen mit ihm: Die Fehler vom 2026-09-02 und 09-07 (Schrift, Zeitablauf) liessen sich
+      # nur aus dem Log erraten. Nur im Fehlerfall, 14 Tage.
+      - name: Fehlerberichte der Pruefung sichern
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-fehlerberichte
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Setup Pages
         uses: actions/configure-pages@v4

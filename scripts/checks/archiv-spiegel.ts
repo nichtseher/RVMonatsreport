@@ -117,3 +117,13 @@ pruefe("der Fingerabdruck ignoriert savedAt und die Schlüsselreihenfolge", () =
   const b = { ...a, savedAt: T3 };
   gleich(inhaltsFingerabdruck(a), inhaltsFingerabdruck(b));
 });
+
+pruefe("ohne Kategoriesatz bleibt der Schnappschuss des Eintrags stehen (0.9.89)", () => {
+  const archiv = spiegleMonat({}, mitZahl, felder, T1)!;
+  wahr(!!archiv["2026-10"].fieldsSnapshot, "Ausgangslage ohne Schnappschuss");
+  const geaendert = { ...mitZahl, values: { vf_schule: 5 } };
+  const danach = spiegleMonat(archiv, geaendert, undefined, T3, false);
+  wahr(danach !== null, "Änderung nicht gespiegelt");
+  gleich(danach?.["2026-10"].values, { vf_schule: 5 });
+  gleich(danach?.["2026-10"].fieldsSnapshot, archiv["2026-10"].fieldsSnapshot);
+});

@@ -9,7 +9,7 @@ import { defineConfig, devices } from "@playwright/test";
  * funktionierender Tooltip, ein Warnband, das 51 px aus dem Bildschirm ragt.
  * Nichts davon findet ein Typprüfer oder eine Unit-Prüfung.
  *
- * Zwei Geräteprofile, beide mit Absicht:
+ * Drei Geräteprofile (handy, schreibtisch, handy-webkit), alle mit Absicht:
  *
  * - **handy**: 360 × 780 mit `hasTouch` und `isMobile`. Das ist der Punkt, an
  *   dem die ROADMAP bis 0.9.18 annahm, die Touch-Zweige (`@media (pointer:
@@ -50,8 +50,9 @@ export default defineConfig({
   // nicht das Layout, sondern der geteilte Dev-Server: Vite übersetzt Module
   // auf Zuruf, gleichzeitige Seitenaufrufe rissen den Ausführungskontext
   // mitten in der Messung weg. Mit einem Arbeiter lief exakt derselbe Test
-  // durch. Der ganze Lauf dauert rund 15 Sekunden -- Parallelität kauft hier
-  // nichts und kostet Vertrauen in die Ergebnisse.
+  // durch. Der ganze Lauf dauert rund 35 Minuten (siehe CLAUDE.md); auch das kauft
+  // keine Parallelität, solange alle Arbeiter denselben Dev-Server teilen -- sie
+  // kostet Vertrauen in die Ergebnisse.
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,

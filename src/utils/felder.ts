@@ -56,7 +56,13 @@ const kopie = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 /** Die Kategorien der Vorlage als frische Kopie -- nie das gemeinsame Objekt. */
 export const standardFelder = (vorlage: VorlageMeta): SectionsConfig => kopie(vorlage.felder);
 
-const sindFelder = (x: unknown): x is SectionsConfig =>
+/**
+ * Ist das ein vollstaendiger Kategoriesatz (alle vier Bereiche als Liste)? Ein Archiv-Eintrag kann einen
+ * leeren oder unvollstaendigen Schnappschuss tragen (`{}`, aeltere Staende, Handarbeit in der Sicherung);
+ * so einer gilt als nicht vorhanden, statt beim Oeffnen des Monats `felder[s].some` ins Leere laufen zu
+ * lassen (0.9.89).
+ */
+export const sindFelder = (x: unknown): x is SectionsConfig =>
   !!x && typeof x === "object" && BEREICHE.every((s) => Array.isArray((x as SectionsConfig)[s]));
 
 const alleIds = (vorlage: VorlageMeta): Set<string> =>

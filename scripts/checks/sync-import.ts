@@ -391,7 +391,10 @@ pruefe("ein Text wie =1+1 bleibt als Notiz erlaubt (er wird nie zur Formel)", ()
 pruefe("der Kategoriesatz eines Archiv-Eintrags (fieldsSnapshot) wird geprüft", () => {
   abgelehnt(mitMonat({ fieldsSnapshot: "kaputt" }));
   abgelehnt(mitMonat({ fieldsSnapshot: { s1: "x", s2: [], s3: [], s4: [] } }));
-  abgelehnt(mitMonat({ fieldsSnapshot: { s1: [] } }));
+  // Unvollstaendig oder leer ist erlaubt (aeltere Staende); die App behandelt es als nicht vorhanden.
+  gleich(pruefeSyncPaket(mitMonat({ fieldsSnapshot: { s1: [] } })).ok, true);
+  gleich(pruefeSyncPaket(mitMonat({ fieldsSnapshot: {} })).ok, true);
+  abgelehnt(mitMonat({ fieldsSnapshot: [] }));
   gleich(pruefeSyncPaket(mitMonat({ fieldsSnapshot: gueltigesPaket.appFields })).ok, true);
   gleich(pruefeSyncPaket(mitMonat({ fieldsSnapshot: undefined })).ok, true);
 });

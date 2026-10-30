@@ -200,3 +200,34 @@ pruefe("jede Rückfrage im Quelltext steht auch im Oberflächen-Prüfnetz", () =
       `siebte (Monatsabschluss-Check) bis 0.9.32 durchgerutscht.`,
   );
 });
+
+/*
+  Zweite Sicherung derselben Zählung (0.9.90): Das Muster oben findet nur Rückfragen, deren Titel als
+  Text im Aufruf steht. Eine Rückfrage mit berechnetem Titel (Variable, Funktionsaufruf) würde weder
+  gefunden noch gezählt -- die Gleichheit mit RUECKFRAGEN bliebe grün. Hier wird die ZAHL DER AUFRUFE
+  mit der Zahl der gefundenen Titel verglichen.
+*/
+pruefe("jeder Aufruf von setConfirmRequest hat einen Titel als Text und wird so gezählt", () => {
+  let aufrufe = 0;
+  let mitTitel = 0;
+  const gehe = (verzeichnis: string) => {
+    for (const eintrag of readdirSync(verzeichnis, { withFileTypes: true })) {
+      const pfad = join(verzeichnis, eintrag.name);
+      if (eintrag.isDirectory()) {
+        gehe(pfad);
+        continue;
+      }
+      if (!/\.tsx?$/.test(eintrag.name)) continue;
+      const inhalt = readFileSync(pfad, "utf8");
+      aufrufe += (inhalt.match(/\bsetConfirmRequest\(\s*\{/g) || []).length;
+      mitTitel += (inhalt.match(/setConfirmRequest\(\{[\s\S]{0,140}?title:\s*(`[^`]*`|"[^"]*")/g) || []).length;
+    }
+  };
+  gehe(WURZEL);
+  wahr(aufrufe >= 5, `nur ${aufrufe} Aufrufe gefunden — Muster trifft nicht mehr`);
+  wahr(
+    aufrufe === mitTitel,
+    `${aufrufe} Aufrufe von setConfirmRequest, aber nur ${mitTitel} mit einem Titel als Text. ` +
+      `Eine Rückfrage mit berechnetem Titel entgeht der Liste RUECKFRAGEN.`,
+  );
+});

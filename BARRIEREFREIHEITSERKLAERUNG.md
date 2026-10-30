@@ -55,10 +55,11 @@ Auf Stufe AA ist zum Stand 0.9.47 **kein Erfolgskriterium als nicht erfüllt
 bekannt**. Der Selbstbewertung fehlt aber an drei Stellen der Nachweis, und ein
 Kriterium ohne Nachweis wird in diesem Projekt nicht als erfüllt geführt:
 
-1. **Der vollständige Screenreader-Durchlauf für die aktuelle Fassung steht
-   aus.** Der letzte vollständige Durchlauf durch einen blinden Kollegen fand
-   auf Fassung 0.9.22 statt (2026-09-07, NVDA und VoiceOver, ohne Befund).
-   Seitdem hat sich die Anwendung erheblich geändert.
+1. **Der vollständige Screenreader-Durchlauf ist für die aktuelle Fassung nicht
+   dokumentiert.** Dokumentiert ist der Durchlauf durch einen blinden Kollegen
+   auf Fassung 0.9.22 (2026-09-07, NVDA und VoiceOver, ohne Befund). Spätere
+   Durchläufe hat der Projektinhaber am 2026-10-11 als erfolgreich gemeldet;
+   Fassung und Software sind dabei nicht festgehalten.
 2. **Zwei Kriterien sind nicht erhoben** (1.3.2 Bedeutungstragende Reihenfolge,
    1.3.3 Sensorische Eigenschaften). Beide verlangen ein Menschenurteil, das
    ein automatisches Prüfwerkzeug nicht ersetzt.
@@ -101,9 +102,9 @@ Dieser Ausnahmegrund wird hier nicht in Anspruch genommen.
 **Selbstbewertung durch die Entwicklung**, gestützt auf laufende automatische
 Prüfungen:
 
-- **198 Prüfungen** der Rechenkerne (Zusammenführen, Zeitrechnung,
+- **Automatische Prüfungen** der Rechenkerne (Zusammenführen, Zeitrechnung,
   Verschlüsselung, Excel-Ausgabe, Textkodierung, Typografie-Regeln).
-- **Über 590 Oberflächenprüfungen** je Lauf über drei Geräteprofile
+- **Oberflächenprüfungen** je Lauf über drei Geräteprofile
   (360 × 780 mit Touch, 1280 × 900, sowie WebKit als Motor der iPhones),
   drei Schriftgrößen und alle Ansichten: axe-core je Ansicht, Kontrastprüfung
   zusätzlich in allen drei Nicht-Standard-Farbschemata, Trefferflächen,
@@ -160,7 +161,7 @@ Zuständig ist **Marc Petry Stramov**. Die Erklärung ist fortzuschreiben:
 
 Als Arbeitsmittel unterliegt die App keinem der Durchsetzungsverfahren nach
 BFSG oder BITV. Offen stehen die innerbetrieblichen Wege: **Vorgesetzte,
-Schwerbehindertenvertretung, Betriebsrat** und der **Inklusionsbeauftragte des
+Schwerbehindertenvertretung** und der **Inklusionsbeauftragte des
 Arbeitgebers** (§ 181 SGB IX).
 
 Das ist die schwächere Stelle dieser Erklärung, und sie steht hier als solche:
@@ -173,7 +174,7 @@ Grundlage dafür bei einem betrieblichen Arbeitsmittel fehlt.
 
 | Punkt | Stand |
 |---|---|
-| Screenreader-Durchlauf auf aktueller Fassung (NVDA, VoiceOver) | ausstehend; letzter vollständiger Durchlauf auf 0.9.22 |
+| Screenreader-Durchlauf auf aktueller Fassung (NVDA, VoiceOver) | nicht dokumentiert; letzter dokumentierter Durchlauf auf 0.9.22, spätere laut Projektinhaber erfolgreich (2026-10-11), ohne Fassung und Software |
 | Geräteabgleich mit Screenreader durchgespielt | seit dem Umbau in 0.9.17 nie bestätigt |
 | Gerätetest auf echten Geräten, einzeln belegt | offen; Liste in [GERAETETEST.md](GERAETETEST.md) |
 | TalkBack / Android | ungeprüft, mangels Geräten in der Zielgruppe |

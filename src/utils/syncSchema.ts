@@ -93,6 +93,9 @@ function feldListePruefen(liste: unknown, bereich: string): string | null {
 function kategorieSatzPruefen(satz: unknown, wo: string): string | null {
   if (!istObjekt(satz)) return `Der Kategoriesatz ${wo} ist beschädigt.`;
   for (const bereich of ["s1", "s2", "s3", "s4"] as const) {
+    // Ein fehlender Bereich ist erlaubt (aeltere Staende, `{}`): Die App behandelt so einen Satz als
+    // nicht vorhanden. Ein VORHANDENER Bereich muss eine gueltige Liste sein.
+    if (satz[bereich] === undefined) continue;
     const fehler = feldListePruefen(satz[bereich], bereich);
     if (fehler) return `${fehler} (${wo})`;
   }
@@ -225,6 +228,14 @@ function werteObjektPruefen(werte: unknown, wo: string): string | null {
 
 /** Obergrenze für die Teile einer Live-Nachricht (32 MiB Nutzlast bei 60.000 Zeichen je Teil). */
 export const MAX_KANAL_TEILE = 1000;
+
+/**
+ * Obergrenze für die Gesamtlänge einer Live-Nachricht in Zeichen (0.9.89). Der Kanal zählt
+ * nur die Teile, nicht deren Größe: 1000 Teile zu je 256 KB wären ein Viertel Gigabyte im
+ * Speicher, bevor irgendetwas geprüft wird. 48 Millionen Zeichen entsprechen der Grenze
+ * beim Entpacken (32 MiB als Base64).
+ */
+export const MAX_KANAL_ZEICHEN = 48 * 1024 * 1024;
 
 /**
  * Rahmen einer Live-Nachricht prüfen: `total` und `seq` kommen vom anderen

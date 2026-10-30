@@ -10,6 +10,97 @@ nicht die Beweggründe dahinter.
 
 ---
 
+## 2026-10-30 — v0.9.90: Der Rest der Prüfrunde (Anzeige, Sync, Datenschutz, Prüfnetz, Doku)
+
+Weiterführung der Prüfrunde. Gleiche Regel wie davor: erst nachgestellt, dann geändert, jede neue Prüfung gegen den
+alten Stand. **Der volle Gate-Lauf nach 0.9.89 hat einen Fehler aus 0.9.86 aufgedeckt, den `npm run check` nicht sah:**
+vier Zwei-Geräte-Fälle der Oberflächenprüfung schlugen fehl, weil das neue Schema `fieldsSnapshot: {}` ablehnte
+(Testdaten wie ältere echte Stände). Jetzt gilt ein fehlender Bereich als erlaubt, ein vorhandener muss gültig sein, und
+alle Verbraucher behandeln einen unvollständigen Schnappschuss als nicht vorhanden (`sindFelder`, vorher stürzte schon
+`{}` in `anVorlage` ab).
+
+- **Zahlen mit Komma** (`utils/stunden.ts`: `zeigeZahl`, `zeigeAnzahl`): Jahreskonto, Analyse, vorgelesene Zusammenfassung,
+  Abschluss-Warnung. `toFixed` schreibt „7.75“, was Sprachausgabe und Screenreader als „Punkt“ lesen oder gar nicht als Zahl.
+- **Analyse:** Bereichsnamen aus der Vorlage statt fest „Vorführungen/Schulungen/Spezial“ (in der dritten Vorlage stand das
+  falsche Wort über der Zahl); Kachel für Bereich 3 (die Summe „Aktivitäten“ ergab sonst nicht); „Bürozeit“ heißt
+  „Arbeitszeit“ (die Summe enthält den Außendienst); Tabellen mit Zeilenköpfen und Namen; seitwärts scrollende Bereiche per
+  Tastatur erreichbar; die Diagramme sind für Screenreader ausgeblendet (die Tabelle trägt dieselben Werte).
+- **Archivzeile:** „Zähler: N“ zählt nur Bereich 1 bis 3, wie Formular und Analyse.
+- **Stempeluhr:** „Erfasste Schichten löschen“ entfernt nur noch Schichten; vorher wurde der Speicherschlüssel der laufenden
+  Uhr gelöscht, der Zustand blieb „eingestempelt“.
+- **Eingaben:** Monatsziele nicht mehr steuerbar (ein geleertes Feld wurde sofort „1“, die nächste Ziffer „15“); leere Sollzeit
+  wird nicht gespeichert.
+- **Merge:** Gleicher Zeitstempel, verschiedener Wert: beide Reihenfolgen wählen jetzt dieselbe Seite (vorher behielt jedes
+  Gerät seinen Wert dauerhaft). `spiegleMonat` löscht den Kategorie-Schnappschuss nicht mehr, wenn ein Fremdpaket keine
+  Kategorien mitbringt.
+- **Sicherungs-Erinnerung** bei einer Sicherung „aus der Zukunft“ (falsche Uhr): erinnert statt nie. **Rettungsdatei** liest
+  die jüngere Notfallkopie.
+- **Geräte-Sync:** Abgelehnter Import bleibt im Fenster sichtbar (vorher stumm); Scanner-Doppelaufruf abgefangen
+  (`zusammenbauLaeuftRef`); Passwort des Textcodes mindestens 8 Zeichen; Meldung „Passwort falsch – oder unvollständig kopiert“;
+  Gesamtlänge einer Live-Nachricht begrenzt (`MAX_KANAL_ZEICHEN`); QR-Rotation mit festem Namen; „Code x von y“ nicht mehr
+  `aria-hidden`; Menünamen im Fenster angeglichen; Hinweis zur Zwischenablage. **Nicht änderbar ohne neues Format:** Der
+  Textcode `RVC2` bleibt bei 100.000 Runden (Kompatibilität, siehe CLAUDE.md).
+- **Diktat und Sprachausgabe:** Zustimmung zum Diktat zurücknehmbar (Optionen → Audio und Sprache); Sprachausgabe
+  bevorzugt eine deutsche Stimme auf dem Gerät (`utils/stimme.ts`); Einwilligungstext und Hilfe sagen, dass die Standardstimme je
+  nach Gerät eine Online-Stimme sein kann. Gleiche Ansage zweimal hintereinander wird nicht mehr verschluckt
+  (angehängtes geschütztes Leerzeichen); „Vorlesen gestoppt“ wird nicht mehr von „abgebrochen oder blockiert“ überlagert; ein
+  gemeinsamer Audio-Kontext statt einem je Ton.
+- **Suche und Eingabeleiste:** Löschtaste und „Suche zurücksetzen“ mit 44 px, Fokus kehrt ins Suchfeld zurück; „Weiter/Zurück“
+  springt nur zwischen gezeigten Feldern; Trefferzahl wird angesagt; Filter plus Suche ergibt eine Meldung statt einer leeren
+  Fläche; „Fertig“ setzt den Fokus auf die Überschrift (vorher auf `<body>`); Ein-Hand-Leiste zeigt „Zeit“ nur bei aktiver
+  Stempeluhr; Seitenleiste mit `aria-label`.
+- **ConfirmDialog:** Fokus kehrt nach dem Löschen eines Eintrags auf die Überschrift zurück statt auf `<body>`; keine
+  umgekehrte Spalte mehr (Reihenfolge im Quelltext = auf dem Bildschirm).
+- **Windows-Kontrastdesigns** (`forced-colors`): Schalter (Spur und Knopf waren nur durch ihre Hintergrundfarbe unterscheidbar)
+  und gewählte Tasten bekommen Systemfarben und einen Rahmen. Per Emulation nicht geprüft.
+- **Abhängigkeiten:** Express, Vite, `@vitejs/plugin-react` und `@tailwindcss/vite` liegen in `devDependencies` (die Seite
+  liefert nichts davon aus); `npm audit --omit=dev` meldet damit nur noch den nicht erreichbaren `uuid`-Fund über ExcelJS.
+  `server.ts` bindet auf `127.0.0.1`. Das Lockfile änderte nur `"dev": true`-Markierungen, keine Version.
+- **CI:** `timeout-minutes: 90`, npm-Cache, Fehlerberichte (`test-results/`) als Artefakt bei Fehlschlag, `dependabot.yml`
+  für Actions und npm. Die Actions bleiben bei Hauptversionen (kein Hash-Pinning: ohne Netz nicht prüfbar, ob ein Hash stimmt).
+- **Prüfnetz:** `zustandsdeckung.ts` zählt jedes `useState` (Basis neu); neu `ansichtsdeckung.ts` (jeder `AppTab` hat einen
+  Eintrag in der Spec); `rueckfrage.ts` zählt zusätzlich die Aufrufe; `kodierung.ts` sieht auch `.js`, Manifest, JSON,
+  Workflows; neuer Wiederherstellungs-Fall (Sicherung → leeres Gerät: Archiv, Notizen, Schichten, laufender Monat);
+  `vorlagen-breite.spec.ts` schluckt das Warten auf die Ansicht nicht mehr.
+- **Doku:** Barrierefreiheitserklärung ohne feste Prüfzahlen, Screenreader-Durchlauf als „nicht dokumentiert“ mit dem Hinweis
+  auf die mündliche Meldung des Projektinhabers (2026-10-11), Betriebsrat entfernt; README (Sync, Analyse); CLAUDE.md
+  (Fundorte nach der Hook-Auslagerung).
+
+**Bewusst nicht (und warum):**
+- Gegenseitig falsch gehende Uhren (Last-Writer-Wins) und das Umbenennen von Kategorien konvergieren weiter nicht: Beides
+  bräuchte Zeitstempel je Feld bzw. eine Uhr-Kopplung, also eine Änderung des Datenformats. Die Hilfe sagt es jetzt.
+- „Vorhandene Daten ersetzen“ beim Einspielen einer Sicherung fragt nicht zusätzlich nach: Das Kästchen ist die ausdrückliche
+  Entscheidung und der Text daneben nennt die Folge.
+- Soll im laufenden Monat bei vorab eingetragenem Urlaub: nicht bestimmbar ohne Datum je Urlaubstag.
+- Die festen Wartezeiten (`waitForTimeout`) in den älteren Oberflächenprüfungen sind nicht alle durch `expect.poll` ersetzt.
+- `RV_Mobil` (zweites Pages-Projekt unter demselben Origin) lässt sich nur im GitHub-Konto abschalten.
+
+---
+
+## 2026-10-30 — v0.9.89: Bedienelemente lesbar für Screenreader und Sprachsteuerung
+
+Vier Befunde derselben Prüfrunde; das Gate war grün, weil es Größe, Überlauf, Kontrast und axe misst, nicht ob ein Name
+eindeutig ist, wohin der Fokus nach einer Auswahl fällt, ob eine Fehleingabe angesagt wird und ob ein Umschalter seinen
+Zustand mitteilt.
+
+- **Zähler-Tasten** (`CounterField.tsx`): hießen auf jeder Karte „Erhöhen“/„Verringern“ (20 und mehr gleichnamige Ziele,
+  Sprachsteuerung „Klicke Erhöhen“ nicht eindeutig). Jetzt „<Zähler> erhöhen“. Zwei exakte Selektoren in
+  `oberflaeche.spec.ts` angepasst (`[aria-label$=" erhöhen"]`).
+- **Einrichtungsassistent** (`OnboardingModal.tsx`): `OptionButton` stand im Rumpf der Komponente und war bei jedem Rendern ein
+  neuer Typ; nach jeder Auswahl hängte React alle Tasten aus und ein, der Fokus fiel auf `<body>`. **Im Browser nachgewiesen**
+  (die neue Spec schlägt auf dem alten Stand an). Jetzt auf Modulebene.
+- **Leerer Kategoriename** (`handleAddCustomField`, `A11yModal.tsx`): nur ein Toast (2,8 s, nie angesagt), und die Ansicht sprang
+  trotzdem ins Menü. Jetzt gibt `handleAddCustomField` `boolean` zurück; bei Fehler bleibt das Formular offen, die App sagt den
+  Grund an, der Fokus liegt im Namensfeld. Die Ansage nennt den Bereichsnamen statt „s1“.
+- **Umschalter** in Analyse (Monat/Trend, Grafik/Tabelle) und Hilfe (vier Bereiche): `aria-pressed`.
+
+Neue Spec `tests/bedienung-lesbar.spec.ts` (4 Fälle × 3 Profile). **Alle vier schlagen auf dem alten Stand an.** Beim ersten
+Lauf scheiterte der Assistent-Fall auch auf dem neuen Stand — ein Wettlauf im Test (der Assistent setzt den Fokus 60 ms nach
+dem Schrittwechsel auf die Überschrift, der Test hatte schon vorher auf „Groß“ fokussiert), kein Produktfehler; der Test wartet
+jetzt auf die Überschrift.
+
+---
+
 ## 2026-10-30 — v0.9.88: Backup nach Löschung ehrlich gemeldet; „Alle Daten löschen“ bleibt gelöscht
 
 **Backup (B1).** Reproduziert vom Verifizierer und in `merge.ts:347-351` gelesen: Löscht man einen Monat (Marke

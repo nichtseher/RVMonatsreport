@@ -85,9 +85,9 @@ export default function BarrierefreiheitModal({ onClose }: BarrierefreiheitModal
           <li>Jede Rückmeldung der App wird angesagt, wahlweise zusätzlich vorgelesen.</li>
         </ul>
         <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-          Geprüft wird das bei <strong>jeder</strong> Veröffentlichung: 198 Prüfungen der Rechenkerne und
-          über 590 Prüfungen der Oberfläche über drei Geräteprofile, darunter die Browser-Engine der
-          iPhones. Schlägt eine fehl, bleibt die vorherige Fassung online.
+          Geprüft wird das bei <strong>jeder</strong> Veröffentlichung: mit automatischen Prüfungen der
+          Rechenkerne und mit Prüfungen der Oberfläche über drei Geräteprofile, darunter die
+          Browser-Engine der iPhones. Schlägt eine fehl, bleibt die vorherige Fassung online.
         </p>
       </section>
 
@@ -115,9 +115,10 @@ export default function BarrierefreiheitModal({ onClose }: BarrierefreiheitModal
         <h3 className="text-lg font-black">Was noch nicht nachgewiesen ist</h3>
         <ul className="list-disc list-inside space-y-2 text-sm text-[var(--text-muted)] leading-relaxed">
           <li>
-            <strong>Der vollständige Durchlauf mit Screenreader auf der aktuellen Fassung steht aus.</strong>{" "}
-            Der letzte vollständige Durchlauf durch einen blinden Kollegen lief auf Fassung 0.9.22 und
-            verlief ohne Befund.
+            <strong>Der vollständige Durchlauf mit Screenreader ist für die aktuelle Fassung nicht dokumentiert.</strong>{" "}
+            Dokumentiert ist der Durchlauf durch einen blinden Kollegen auf Fassung 0.9.22 (ohne Befund).
+            Spätere Durchläufe hat der Projektinhaber am 2026-10-11 als erfolgreich gemeldet; Fassung und
+            Software sind dabei nicht festgehalten.
           </li>
           <li>
             <strong>Zwei Kriterien sind nicht erhoben</strong> (sinnvolle Vorlesereihenfolge;
@@ -156,7 +157,7 @@ export default function BarrierefreiheitModal({ onClose }: BarrierefreiheitModal
         </div>
         <p className="text-sm text-[var(--text-muted)] leading-relaxed">
           Hilft das nicht weiter, stehen Ihnen die innerbetrieblichen Stellen offen: Vorgesetzte,
-          Schwerbehindertenvertretung, Betriebsrat und der Inklusionsbeauftragte des Arbeitgebers
+          Schwerbehindertenvertretung und der Inklusionsbeauftragte des Arbeitgebers
           (§ 181 SGB IX).
         </p>
       </section>

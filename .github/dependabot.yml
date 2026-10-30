@@ -1,0 +1,14 @@
+# Haelt die GitHub-Actions und die Abhaengigkeiten aktuell, ohne dass jemand daran denken muss.
+# Die Actions stehen im Workflow mit Hauptversionen (@v4); Dependabot schlaegt Aenderungen als Pull
+# Request vor -- nichts geht ohne das Pruefgate (lint, check, check:ui) live.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

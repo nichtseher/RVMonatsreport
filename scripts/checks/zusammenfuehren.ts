@@ -10,6 +10,7 @@ import {
   beschreibeVerworfenes,
 } from "../../src/utils/merge";
 import { stableStringify } from "../../src/utils/stableJson";
+import { pruefeSyncPaket } from "../../src/utils/syncSchema";
 import type {
   SectionsConfig,
   HistoryRecord,
@@ -638,4 +639,64 @@ pruefe("ohne Löschmarken wird nichts gemeldet, auch bei vollem Archiv auf beide
   const sicherung = { appFields: felder, history: { "2026-08": august } };
   const e = mergeSyncPayload(stand({ "2026-08": august }, null), sicherung, JETZT);
   gleich(zaehleVerworfenes(sicherung, e), { monate: 0, schichten: 0 });
+});
+
+pruefe("Gleichstand der Zähler-Zeitstempel: beide Reihenfolgen wählen denselben Wert (0.9.89)", () => {
+  const A = { values: { x: 1 }, valuesUpdatedAt: { x: T0 }, savedAt: T0 };
+  const B = { values: { x: 2 }, valuesUpdatedAt: { x: T0 }, savedAt: T0 };
+  gleich(mergeValues(A, B).values, mergeValues(B, A).values);
+  // Bei verschiedenen Zeitstempeln entscheidet weiter der jüngere.
+  const spaeter = { values: { x: 1 }, valuesUpdatedAt: { x: TB }, savedAt: TB };
+  gleich(mergeValues(spaeter, B).values.x, 1);
+  gleich(mergeValues(B, spaeter).values.x, 1);
+});
+
+// ---------------------------------------------------------------------------
+// Sicherung → leeres Gerät (0.9.89). Der Inhalt einer wiederhergestellten Sicherung wurde bis dahin nirgends
+// geprüft: backup.ts prüft nur die Verschlüsselung, die Oberflächenprüfung nur, dass die Überschrift
+// verschwindet. Hier: Bestand → Datei (JSON) → Schema → Zusammenführen auf einem leeren Gerät. Auf einem leeren
+// Gerät muss "Zusammenführen" dasselbe liefern wie "Ersetzen" (so steht es im Sicherungsfenster).
+// ---------------------------------------------------------------------------
+gruppe("Sicherung: Wiederherstellen auf einem leeren Gerät (0.9.89)");
+
+pruefe("Archiv, Notizen, Schichten und laufender Monat überstehen den Weg über die Datei vollständig", () => {
+  const august = satz({
+    month: "2026-08", name: "Marc Petry", notes: "Messe Hannover", savedAt: MONTAG,
+    values: { vf_schule: 3, aus_schule: 1 }, valuesUpdatedAt: { vf_schule: MONTAG, aus_schule: MONTAG },
+    timeLogs: [schicht("s1", "2026-08-03"), schicht("s2", "2026-08-04")],
+  });
+  const september = satz({
+    month: "2026-09", name: "Marc Petry", notes: "", savedAt: MONTAG,
+    values: { vf_arbeit: 4 }, valuesUpdatedAt: { vf_arbeit: MONTAG },
+  });
+  const laufend = lauf({
+    month: "2026-10", name: "Marc Petry", notes: "Schulung Würzburg",
+    values: { vf_schule: 2 }, valuesUpdatedAt: { vf_schule: DIENSTAG },
+    timeLogs: [schicht("s3", "2026-10-02")],
+  });
+
+  const datei = JSON.stringify({
+    app: "rvmobil", fmt: 1, appFields: felder,
+    history: { "2026-08": august, "2026-09": september },
+    carryover: uebertrag, reportData: laufend,
+  });
+  const geprueft = pruefeSyncPaket(JSON.parse(datei));
+  if (!geprueft.ok) throw new Error(`Schema lehnt die eigene Sicherung ab: ${geprueft.grund}`);
+
+  // Ein leeres Gerät hat trotzdem einen laufenden (leeren) Monat -- die App legt ihn beim Start an.
+  const e = mergeSyncPayload(stand({}, lauf({ month: "2026-10", name: "" })), geprueft.paket, JETZT);
+
+  for (const original of [august, september]) {
+    const da = e.history[original.month];
+    gleich(da?.name, original.name, `${original.month}: Name`);
+    gleich(da?.notes, original.notes, `${original.month}: Notiz`);
+    gleich(da?.values, original.values, `${original.month}: Zähler`);
+    gleich((da?.timeLogs ?? []).map((l) => l.id).sort(), (original.timeLogs || []).map((l) => l.id).sort(), `${original.month}: Schichten`);
+  }
+  gleich(e.reportData?.month, "2026-10", "laufender Monat");
+  gleich(e.reportData?.notes, "Schulung Würzburg", "laufender Monat: Notiz");
+  gleich(e.reportData?.values, { vf_schule: 2 }, "laufender Monat: Zähler");
+  gleich(e.reportData?.timeLogs?.map((l) => l.id), ["s3"], "laufender Monat: Schichten");
+  gleich(e.appFields, felder, "Kategorien");
+  gleich(e.carryover, uebertrag, "Jahreskonto");
 });

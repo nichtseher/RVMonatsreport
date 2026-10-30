@@ -145,5 +145,8 @@ export function spiegleMonat(
   ) {
     return null;
   }
-  return { ...prev, [daten.month]: baueArchivEintrag(daten, felder, bestehend, jetzt) };
+  // Ohne Kategoriesatz (ein Fremdpaket ohne appFields) bleibt der bisherige Schnappschuss stehen:
+  // `undefined` loeschte ihn (reproduziert, 0.9.89) -- der Monat liess sich danach nicht mehr mit seinen
+  // damaligen Kategorien oeffnen.
+  return { ...prev, [daten.month]: baueArchivEintrag(daten, felder ?? bestehend?.fieldsSnapshot, bestehend, jetzt) };
 }

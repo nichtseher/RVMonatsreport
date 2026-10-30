@@ -1,4 +1,5 @@
 import { gruppe, pruefe, gleich, wahr } from "../helfer";
+import { waehleLokaleStimme } from "../../src/utils/stimme";
 import { baueZusammenfassung as baueMit } from "../../src/utils/zusammenfassung";
 import { findeVorlage } from "../../src/utils/vorlagen";
 import type { ReportData, SectionsConfig } from "../../src/types";
@@ -133,4 +134,38 @@ pruefe("eigene Kategorien werden mit vorgelesen", () => {
   };
   const t = baueZusammenfassung({ ...basis, values: { eigenes: 7 } }, eigene);
   wahr(t.includes("Eigene Kategorie: 7"), t);
+});
+
+gruppe("Sprachausgabe: Stimme (0.9.89)");
+
+pruefe("eine deutsche Stimme auf dem Gerät wird bevorzugt, sonst bleibt es bei der Standardstimme", () => {
+  const g = globalThis as unknown as Record<string, unknown>;
+  const altWindow = g.window;
+  const altSynth = g.speechSynthesis;
+  g.window = globalThis;
+  try {
+    g.speechSynthesis = {
+      getVoices: () => [
+        { name: "Google Deutsch", lang: "de-DE", localService: false },
+        { name: "English local", lang: "en-US", localService: true },
+        { name: "Anna", lang: "de-DE", localService: true },
+      ],
+    };
+    gleich(waehleLokaleStimme()?.name, "Anna");
+    // Nur Online-Stimmen: keine Wahl, die Standardstimme bleibt (und die Rückfrage sagt es ehrlich).
+    g.speechSynthesis = { getVoices: () => [{ name: "Google Deutsch", lang: "de-DE", localService: false }] };
+    gleich(waehleLokaleStimme(), null);
+    // Ein Browser, der beim Abfragen wirft, darf das Vorlesen nicht verhindern.
+    g.speechSynthesis = {
+      getVoices: () => {
+        throw new Error("nicht verfügbar");
+      },
+    };
+    gleich(waehleLokaleStimme(), null);
+  } finally {
+    if (altWindow === undefined) delete g.window;
+    else g.window = altWindow;
+    if (altSynth === undefined) delete g.speechSynthesis;
+    else g.speechSynthesis = altSynth;
+  }
 });

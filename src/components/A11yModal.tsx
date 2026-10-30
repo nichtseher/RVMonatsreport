@@ -15,6 +15,8 @@ interface A11yModalProps {
   settings: AccessibilitySettings;
   onChange: (settings: AccessibilitySettings) => void;
   onOpenHelp?: () => void;
+  /** Die einmal gegebene Zustimmung zum Diktat (fremder Dienst) wieder loeschen. */
+  onDiktatZustimmungZuruecknehmen?: () => void;
 
   // Custom field creation props
   newFieldName: string;
@@ -220,6 +222,7 @@ export default function A11yModal({
   settings,
   onChange,
   onOpenHelp,
+  onDiktatZustimmungZuruecknehmen,
   newFieldName,
   setNewFieldName,
   newFieldSection,
@@ -593,6 +596,22 @@ export default function A11yModal({
             <span className="text-[0.75rem] font-black text-[var(--text-muted)]">Schnell</span>
           </div>
         </div>
+        {onDiktatZustimmungZuruecknehmen && (
+          <div className="px-4 py-3.5">
+            <button
+              type="button"
+              onClick={onDiktatZustimmungZuruecknehmen}
+              aria-describedby="diktat-zustimmung-hinweis"
+              className="w-full min-h-[44px] px-3 py-2.5 rounded-[var(--rv-radius-md)] border border-[var(--border-color)] bg-[var(--bg-color)] text-[var(--text-color)] text-sm font-bold cursor-pointer hover:bg-[var(--hover-bg)] hover:text-[var(--hover-text)] transition-all"
+            >
+              Zustimmung zum Diktat zurücknehmen
+            </button>
+            <p id="diktat-zustimmung-hinweis" className="mt-1.5 text-[0.75rem] text-[var(--text-muted)] leading-snug">
+              Das Diktat nutzt den Spracherkennungs-Dienst Ihres Browsers (Google bzw. Apple). Nach dem Zurücknehmen
+              fragt die App beim nächsten Diktat wieder.
+            </p>
+          </div>
+        )}
       </SectionCard>
 
       {/* App-Verhalten: 3 Switches in EINER Karte */}

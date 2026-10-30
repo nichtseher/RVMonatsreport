@@ -16,7 +16,10 @@ import { gruppe, pruefe, wahr } from "../helfer";
 */
 
 const PROJEKT = new URL("../..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
-const ENDUNGEN = [".ts", ".tsx", ".css", ".html"];
+// 0.9.90: auch .js (public/sw.js), Manifest, package.json und die Workflows -- der Wächter sah bis dahin
+// weder den Service Worker noch das Manifest. Markdown fehlt absichtlich: CLAUDE.md und DEVLOG.md ZITIEREN
+// beschädigte Zeichenfolgen als Beispiel; sie hier einzubeziehen hieße, Ausnahmen zu pflegen.
+const ENDUNGEN = [".ts", ".tsx", ".css", ".html", ".js", ".cjs", ".json", ".webmanifest", ".yml"];
 const UEBERSPRINGEN = new Set([
   "node_modules",
   "dist",

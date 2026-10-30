@@ -63,6 +63,28 @@ export function ChangelogModal({ onClose }: ChangelogModalProps) {
 
       <div className="space-y-6">
         {/* Eine Zeile je Kategorie (Regel seit 0.9.40): nichts, was man neu tun oder wissen muss. */}
+        <Eintrag nr="0.9.90" titel="Fehlerbehebungen" symbol={Bug}>
+          <li>
+            Neu unter Optionen → Audio und Sprache: Sie können Ihre Zustimmung zum Diktat wieder zurücknehmen. Das
+            Vorlesen bevorzugt Stimmen, die auf Ihrem Gerät laufen.
+          </li>
+          <li>
+            Geräte-Sync: Das Passwort für den Textcode braucht mindestens acht Zeichen. Lehnt die App empfangene Daten
+            ab, steht der Grund im Fenster. Die Hilfe weist darauf hin, dass beide Geräte die richtige Uhrzeit haben
+            sollten.
+          </li>
+          <li>
+            Zahlen erscheinen mit Komma (7,75), auch in der vorgelesenen Zusammenfassung. Die Analyse nutzt die
+            Bereichsnamen Ihrer Vorlage und zeigt alle drei Bereiche. In der Archivliste zählt „Zähler“ nur noch
+            Bereich 1 bis 3.
+          </li>
+          <li>
+            Monatsziele und Sollzeit lassen sich beim Tippen leeren; eine leere Sollzeit wird nicht gespeichert.
+            „Erfasste Schichten löschen“ lässt eine laufende Stempeluhr unberührt. Die Suche hat eine ausreichend große
+            Löschtaste und sagt die Trefferzahl an. In Windows-Kontrastdesigns ist der Zustand der Schalter erkennbar.
+          </li>
+        </Eintrag>
+
         <Eintrag nr="0.9.89" titel="Fehlerbehebungen" symbol={Bug}>
           <li>
             Die Plus- und Minus-Tasten der Zähler nennen jetzt den Zähler („Vorführungen Schule erhöhen“), damit
@@ -138,13 +160,6 @@ export function ChangelogModal({ onClose }: ChangelogModalProps) {
           <li>
             Das Laden eines Monats beim Wechsel ist technisch aufgeräumt und zusätzlich abgesichert. Aussehen und
             Bedienung bleiben gleich.
-          </li>
-        </Eintrag>
-
-        {/* Eine Zeile: Wartung, nichts Neues zu tun oder zu wissen (Regel seit 0.9.40). */}
-        <Eintrag nr="0.9.80" titel="Wartung" symbol={ShieldCheck}>
-          <li>
-            Das Formular für die Monatsziele ist technisch aufgeräumt. Aussehen und Bedienung bleiben gleich.
           </li>
         </Eintrag>
 

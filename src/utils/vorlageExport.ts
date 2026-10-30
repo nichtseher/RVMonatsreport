@@ -1,5 +1,6 @@
 import { ReportData, HistoryRecord, SectionsConfig, FieldConfig } from "../types";
 import { findeVorlage, bereichsTitel, type VorlageMeta } from "./vorlagen";
+import { sindFelder } from "./felder";
 import { fuellePaket } from "./vorlagePaket";
 // Nur der Typ -- ExcelJS selbst wird erst beim Export nachgeladen (271 KB).
 import type { Workbook as ExcelWorkbook } from "exceljs";
@@ -253,7 +254,7 @@ export const erzeugeVorlagenDatei = async (
 
   // Archivierte Monate bringen ihren eigenen Feldaufbau mit.
   const felder =
-    "fieldsSnapshot" in data && data.fieldsSnapshot ? data.fieldsSnapshot : appFields;
+    "fieldsSnapshot" in data && sindFelder(data.fieldsSnapshot) ? data.fieldsSnapshot : appFields;
 
   const wert = (id: string): number => {
     const v = (data.values || {})[id];

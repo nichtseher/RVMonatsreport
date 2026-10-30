@@ -61,7 +61,10 @@ const GEZAEHLT = (pfad: string) =>
   // Regel „Hooks zählen nicht".
   pfad.endsWith("useSchichtFormular.ts");
 
-const MUSTER = /useState(?:<[^>]*>)?\(\s*(?:false|true|"[^"]*"|'[^']*')\s*\)/g;
+// 0.9.90: JEDES useState/useReducer, nicht nur die mit true/false/Text als Anfangswert. Die alte Fassung sah
+// Schalter wie `deleteConfirm`, `status`, `pendingImport`, `liveStep` und `focusedFieldId` nicht -- Zustände,
+// die Ansichten öffnen, verbergen und umschalten -- und ließ Zahl- und Objektzustände ganz aus.
+const MUSTER = /use(?:State|Reducer)(?:<[^>]*>)?\(/g;
 
 /**
  * Stand vom 2026-09-07, Fassung 0.9.27.
@@ -69,11 +72,18 @@ const MUSTER = /useState(?:<[^>]*>)?\(\s*(?:false|true|"[^"]*"|'[^']*')\s*\)/g;
  * Ändert sich eine Zahl, ist das kein Fehler der Prüfung, sondern ihre
  * Aufgabe. Die Meldung sagt, was zu tun ist.
  */
+/*
+  0.9.90: Basis NEU aufgenommen, weil der Zaehler jetzt jedes useState/useReducer zaehlt (vorher nur die mit
+  true/false/Text). Die hinzugekommenen sind Status-, Puffer- und Zahlzustaende; die Ansichten, an denen sie
+  haengen, laufen alle im Pruefnetz (EINSTIEGE, SYNC_ZUSTAENDE, ARCHIV_ZUSTAENDE, FORMULAR_ZUSTAENDE ...).
+*/
 const ERWARTET: Record<string, number> = {
-  "App.tsx": 10,
-  "A11yModal.tsx": 1,
+  "App.tsx": 23,
+  "A11yModal.tsx": 2,
+  "CarryoverModal.tsx": 1,
+  "OnboardingModal.tsx": 1,
   // 0.9.36: Entwurfstext und Notiz-Entwurf in "Mein Bestand".
-  "BestandModal.tsx": 2,
+  "BestandModal.tsx": 3,
   // 0.9.29: von 14 auf 13. `isLogsCollapsed` ist entfallen -- das
   // Schicht-Protokoll lag hinter einer Einklappung, die die Projektregel
   // ausdruecklich verbietet, und versteckte neben der Liste auch die
@@ -83,23 +93,23 @@ const ERWARTET: Record<string, number> = {
   // `useSchichtFormular` -- siehe die Zeile dort. Gemessen: der DOM der Stempeluhr
   // in 14 Zuständen (7 × Handy und Schreibtisch) ist vorher und nachher
   // zeichenidentisch; die Zustände stehen weiter in ZEIT_FORMULARE.
-  "ClockInWidget.tsx": 6,
-  "DeviceSyncModal.tsx": 6,
+  "ClockInWidget.tsx": 7,
+  "DeviceSyncModal.tsx": 16,
   "HelpModal.tsx": 1,
-  "HistoryModal.tsx": 1,
+  "HistoryModal.tsx": 2,
   "QuickEntryPanel.tsx": 1,
   // 0.9.72: von 3 auf 4. `beschaeftigt` sperrt die Tasten (aria-disabled, kein
   // Layoutwechsel) und zeigt einen Hinweis, solange die Schlüsselableitung läuft.
   // Der Zustand dauert Sekunden, nicht lang genug für die Matrix aus Größen und
   // Schriften -- gemessen wird er stattdessen in tests/oberflaeche.spec.ts,
   // "Datensicherung (0.9.72)": gesperrt, Fokus bleibt, axe ohne schwere Verstöße.
-  "SecureBackupModal.tsx": 4,
+  "SecureBackupModal.tsx": 5,
   "StatsModal.tsx": 2,
   "TimeModal.tsx": 1,
   // 0.9.78: Aufteilung ("half") plus die drei Eingabepuffer (Kommentar, getippte
   // Büro- und Außendienststunden). Pause und eigene Prozent sind Zahlen und
   // zählen nicht mit.
-  "useSchichtFormular.ts": 4,
+  "useSchichtFormular.ts": 6,
 };
 
 function dateienSammeln(verzeichnis: string, treffer: string[] = []): string[] {
