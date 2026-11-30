@@ -10,6 +10,66 @@ nicht die Beweggründe dahinter.
 
 ---
 
+## 2026-11-30 — 0.9.85–0.9.90 nachgeprüft und veröffentlicht (keine neue Fassung)
+
+**Was war.** Die sechs Fassungen vom 2026-10-30 lagen einen Monat nur lokal: `main` sechs Commits vor `origin/main`,
+live war 0.9.84 (gemessen am ausgelieferten Bundle `index-BJvU83j6.js`). Hier im DEVLOG stand davon nichts, weil die
+Sitzung endete, bevor der Abschlusslauf fertig war. Der Lauf selbst riss mit ihr ab: 21:59 „Target crashed", danach fiel
+in jedem Profil nur noch der erste Test jeder Datei (16 Fehlschläge in `.last-run.json`, den Namen zugeordnet über
+`playwright test --list`). Kein App-Fehler erkennbar — aber auch **kein grüner Lauf über den Endstand `8dc0adb`**.
+
+**Nachgeholt** (alles nach `npm ci`):
+
+- `npm run lint` ohne Befund, `npm run check`: **456 Prüfungen** bestanden.
+- **Excel öffnet die Ausgaben** (offen seit 0.9.87, als die Druckereinstellungen aus den Vorlagen entfernt wurden).
+  Excel 16.0 (Build 20625) per COM, schreibgeschützt, `CorruptLoad = xlNormalLoad`, also ohne Reparaturversuch. Alle
+  sieben Dateien öffnen: 3 × „Nur Vorlage" (ein Blatt „Monatsinfo", D3 „11/2026", D4 der Name, A4 hoch, Grundschrift
+  Arial 10 / Arial 10 / Arial 11 für Team / APA / Vertrieb), 3 × „Alle Blätter" (drei Blätter, Grundschrift Calibri 11 —
+  die bekannte ExcelJS-Abweichung), der Stundenzettel (ein Blatt). Drei Gegenproben: Ein auf die Hälfte gekürztes
+  Blatt-XML öffnet **nicht** (die Probe bemerkt Schäden); dasselbe Paket unverändert neu gepackt öffnet (am Umpacken
+  liegt es nicht); **ein Verweis von `pageSetup` auf eine fehlende Druckereinstellung öffnet ebenfalls** — die
+  Fehlerklasse, die beim Säubern hätte entstehen können, löst in dieser Excel-Fassung gar keinen Reparaturhinweis aus.
+  Über COM gemessen, nicht am Bildschirm gesehen.
+  *Falle:* `Workbooks.Open` mit 15 Stellen und `[Type]::Missing` scheitert aus PowerShell auch an der heilen
+  Kontrolldatei (800A03EC). Der erste Durchgang meldete deshalb „keine einzige Datei öffnet" — eine Nicht-Messung. Erst
+  benannte Parameter (`InvokeMember`) messen etwas; die Kontrolldatei hat das aufgedeckt.
+- **`check:ui`, erster vollständiger Lauf:** 815 bestanden, **2 fehlgeschlagen**, 812 übersprungen (35,5 min). Beide im
+  Profil `schreibtisch`: „Update-Hinweis … verdeckt die Hauptnavigation" bei „Groß" und „Extra groß".
+  Ursache: 0.9.90 gab der Seitenleiste den Namen „Hauptnavigation". Die Prüfung nahm das erste Element mit diesem
+  Namen — bis dahin war das am Schreibtisch die ausgeblendete untere Leiste (0 × 0 px). **Am Schreibtisch maß sie damit
+  nichts und meldete grün.** Jetzt traf sie den Kasten der Seitenleiste, der sich über die leere Spalte bis zum Fuß
+  streckt. Nachgemessen mit einer Wegwerf-Spec (vier Fenstergrößen × drei Schriftgrößen × drei Stufen): Bei 1280 × 900
+  enden die Tasten bei y 421 („Groß") bzw. 505 („Extra groß"), der Hinweis beginnt bei 603 bzw. 545 — keine Taste
+  verdeckt.
+  Geändert ist die Prüfung, nicht die App (`verdecktNavigation` in `tests/oberflaeche.spec.ts`): Bei der schwebenden
+  Leiste zählt die ganze Fläche, bei der Seitenleiste zählen ihre Tasten, und `gemessen > 0` ist Pflicht — eine
+  Prüfung ohne Ziel wird rot. Gegenproben vor dem Vertrauen: Der Altfehler `bottom: 1rem` (bis 0.9.20) wird in beiden
+  Handy-Profilen erkannt, die Taste „Archiv" bei 1024 × 700 / „Extra groß" im Schreibtisch-Profil.
+- **`check:ui`, zweiter vollständiger Lauf:** **817 bestanden, 0 fehlgeschlagen**, 812 übersprungen (35,5 min; 1629
+  Fälle über drei Profile).
+- **`check:prod`:** gebaut, Sicherheitsrichtlinie in Ordnung, 4 von 4 bestanden (25,4 s). Start-Bundle 426,33 KB
+  (125,93 KB gzip).
+
+**Dabei gefunden, nicht behoben (Altfehler, unverändert seit vor 0.9.84):** In niedrigen Schreibtisch-Fenstern
+überdeckt der Update-Hinweis bei großer Schrift das rechte Ende von Tasten der Seitenleiste. Gemessen: 1024 × 700 bei
+„Groß" (Stufe „fällig") die Taste „Mehr", bei „Extra groß" schon in der ersten Stufe „Archiv" und „Mehr"; 1280 × 600 bei
+„Extra groß" (Stufe „fällig") „Report", „Zeit" und „Archiv". Der Hinweis sitzt mittig im Fenster (`left: 50%`), nicht
+mittig im Inhaltsbereich; die Seitenleiste wächst mit der Schrift (18rem = 432 px bei „Extra groß"). Die Tasten bleiben
+links bedienbar und per Tastatur erreichbar. Steht in der ROADMAP (0.9.91) und wird dort behoben, samt Prüffällen für
+diese Fenstergrößen.
+
+**Veröffentlichung:** mit dem Push dieses Eintrags. Ob der Deploy grün war und was live ist, steht im nächsten Eintrag
+— ein eigener Commit nur dafür ließe das Prüftor ein zweites Mal 35 Minuten laufen.
+
+**Bleibt bei Menschen:** Screenreader-Durchlauf auf der veröffentlichten 0.9.90 (Zählernamen, Assistent, Suche,
+Kontrastdesign unter Windows), zwei echte Geräte, die Excel-Dateien am Bildschirm, das zweite Pages-Projekt `RV_Mobil`.
+
+**Lehre.** Unveröffentlichte Commits und ein laufender Prüflauf gehören am Sitzungsende in diese Datei. Das Gedächtnis
+der Sitzung endet mit ihr; der Stand lag deshalb einen Monat unbemerkt lokal, mit fünf Zahlenfehlern und den Namen in
+den Vorlagen weiter in Produktion.
+
+---
+
 ## 2026-10-30 — v0.9.90: Der Rest der Prüfrunde (Anzeige, Sync, Datenschutz, Prüfnetz, Doku)
 
 Weiterführung der Prüfrunde. Gleiche Regel wie davor: erst nachgestellt, dann geändert, jede neue Prüfung gegen den

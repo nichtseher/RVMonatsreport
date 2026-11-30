@@ -1,6 +1,6 @@
 # Roadmap — RV Monatsreport (RV Mobil)
 
-Stand: 2026-09-17, Version 0.9.47 (bis 0.9.46 ist veröffentlicht)
+Stand: 2026-11-30, Version 0.9.90 (die Abschnitte unten tragen jeweils ihr eigenes Datum)
 
 Diese Roadmap ist aus **gemessenen Befunden** entstanden, nicht aus Vermutungen.
 Wo eine Zahl steht, wurde sie nachgemessen. Punkte ohne Beleg sind als
@@ -41,6 +41,69 @@ weiterwandern:
   Excel-Vorlage kam mit 0.9.11, und der Deploy-Weg ist geklärt — der
   GitHub-Actions-Workflow bestimmt, was live ist, `npm run deploy` ist
   Ballast (siehe 0.9.20).
+
+---
+
+## 0.9.91 — geplant: Abgleich per Datei, und ein Altfehler am Update-Hinweis (Stand 2026-11-30)
+
+### Altfehler: Der Update-Hinweis überdeckt Tasten der Seitenleiste — OFFEN
+
+Gemessen am 2026-11-30 (Wegwerf-Spec, Schreibtisch-Ansicht, vier Fenstergrößen ×
+drei Schriftgrößen × drei Stufen), unverändert seit vor 0.9.84: Der Hinweis
+sitzt mittig im **Fenster** (`left: 50%`), nicht mittig im Inhaltsbereich, und
+die Seitenleiste wächst mit der Schrift (432 px bei „Extra groß" und 1280 px
+Fensterbreite).
+
+| Fenster | Schrift | Stufe | überdeckte Tasten der Seitenleiste |
+|---|---|---|---|
+| 1280 × 900 | alle | alle | keine — die Tasten enden bei y 337 / 421 / 505, der Hinweis beginnt frühestens bei 655 / 603 / 545 |
+| 1024 × 700 | Groß | fällig, Zwang | „Mehr" |
+| 1024 × 700 | Extra groß | alle | „Archiv", „Mehr" |
+| 1280 × 600 | Extra groß | fällig, Zwang | „Report", „Zeit", „Archiv" |
+
+Überdeckt wird jeweils das rechte Ende der Taste; Symbol und Beschriftung
+stehen links und bleiben sichtbar, die Tastatur ist nicht betroffen. Der
+Hinweis erscheint selten (nur wenn sich `sw.js` ändert). **Abhilfe:** den
+Hinweis im Schreibtisch-Layout am Inhaltsbereich ausrichten und diese
+Fenstergrößen ins Prüfnetz aufnehmen. Warum es niemand sah: Die Prüfung maß am
+Schreibtisch die ausgeblendete untere Leiste, also nichts (DEVLOG 2026-11-30).
+
+### Abgleich per Datei — ENTSCHIEDEN, noch nicht gebaut
+
+Anlass (2026-11-07): der Wunsch des Projektinhabers nach Komfort — die Nutzer
+sollen „nicht andauernd neu verbinden müssen". Ein mitgebrachter Entwurf (Yjs,
+`y-webrtc`, öffentliche Signaling-Server, sechsstellige PIN, Schlüssel im Link)
+ist **geprüft und verworfen**: Ein Signaling-Server sieht IP-Adressen und
+Online-Zeiten der Geräte — personenbezogen, auch bei verschlüsseltem Inhalt —,
+im Mobilfunk käme ein TURN-Server dazu, der den Datenstrom selbst weiterleitet,
+und beide Geräte müssten weiterhin gleichzeitig online sein. Das widerspricht
+„Bewusst NICHT geplant" unten und löst das eigentliche Problem nicht.
+
+Stattdessen, ohne Server:
+
+- **Einmal koppeln.** Die App erzeugt sechs deutsche Wörter (Entscheidung des
+  Projektinhabers vom 2026-11-30, gegen den Vorschlag „Zahlencode"); dieselbe
+  Wortfolge wird am zweiten Gerät eingegeben. Aus ihr wird der Schlüssel
+  abgeleitet (PBKDF2 mit 600.000 Runden, dann HKDF). Die Wortfolge wird einmal
+  gezeigt und nicht gespeichert; nichts Geheimes reist durch dasselbe Postfach
+  wie die Dateien.
+- **Danach.** „Stand senden" erzeugt eine verschlüsselte Datei (AES-GCM) für
+  das Teilen-Menü; am anderen Gerät wird sie eingespielt und **nur
+  zusammengeführt**, nie ersetzt. Kein gleiches Netz, kein gleichzeitig online.
+- **Ehrlich dazu.** Im Postfach oder in der Cloud bleibt eine verschlüsselte
+  Kopie liegen; der Anbieter sieht Größe, Zeitpunkt und Dateinamen. Die Zusage
+  „keine fremden Server" gilt für die App, nicht für den Transportweg, den der
+  Nutzer selbst wählt. Und die Datei ist keine Sicherung: Ohne gekoppeltes
+  Gerät lässt sie sich nicht öffnen.
+- **Später entscheiden (2026-11-30).** Dateien direkt vom Betriebssystem
+  annehmen (Dateizuordnung in Chrome/Edge, Teilen-Ziel unter Android). Das
+  ändert `public/sw.js` und zeigt allen Installierten die Update-Meldung; auf
+  dem iPhone geht es nicht.
+- **Hier nicht messbar.** Teilen-Menü und Dateiauswahl auf iPhone und Android,
+  und wie VoiceOver und NVDA die Wortfolge lesen. Das kommt in den
+  [Gerätetest](GERAETETEST.md).
+
+Der Push von 0.9.91 erfolgt nur auf Wort des Projektinhabers.
 
 ---
 
@@ -2106,6 +2169,11 @@ Ab hier hängt alles an Menschen und Geräten. Kein Werkzeug ersetzt das.
    Sinn der Vorschrift gilt, ist eine Rechtsfrage und gehört nicht hierher.
    Verschoben ist nur, wer entscheidet, und das ist der Punkt, an dem eine
    solche Prüfung sinnvollerweise ansetzt.
+
+   **Stand 2026-10-11: Laut Projektinhaber gibt es im Unternehmen keinen
+   Betriebsrat.** Die Mitbestimmungsfrage entfällt damit. Nicht entfallen sind
+   die Pflichten gegenüber den Beschäftigten selbst (Datenschutzinformation
+   nach Art. 13 DSGVO, § 26 BDSG); dazu liegt keine Aussage vor.
 5. **Wer beobachtet die Excel-Vorlage?** Sie ist mit Stand 01.2026 in die App
    eingebettet. Gibt die Firma eine neue Fassung heraus, produziert die App
    weiter das alte Formular.

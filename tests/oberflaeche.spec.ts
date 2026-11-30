@@ -1591,16 +1591,53 @@ async function zeigeUpdateHinweis(page: Page, art: string, tage: number) {
   await page.waitForTimeout(120);
 }
 
-/** Der Hinweis darf die schwebende Hauptnavigation nicht verdecken. */
+/**
+ * Der Hinweis darf die Hauptnavigation nicht verdecken -- weder die schwebende
+ * Leiste noch die Tasten der Seitenleiste.
+ *
+ * Bis 0.9.89 trug nur die untere Leiste den Namen „Hauptnavigation". Im
+ * Schreibtisch-Profil ist sie ausgeblendet (Kasten 0 × 0), die Prüfung fand
+ * also nie eine Überdeckung: Sie maß dort NICHTS und meldete grün. Seit 0.9.90
+ * heißt auch die Seitenleiste so, und der erste vollständige Lauf danach
+ * (2026-11-30) schlug bei „Groß" und „Extra groß" an -- gegen den KASTEN der
+ * Seitenleiste, der sich (`flex-1`) über die leere Spalte bis zum Fuß streckt.
+ * Nachgemessen bei 1280 × 900: Die Tasten enden bei y 421 bzw. 505, der
+ * Hinweis beginnt bei 603 bzw. 545 -- keine Taste verdeckt.
+ *
+ * Deshalb zwei Regeln: Bei der schwebenden Leiste zählt die ganze Fläche, bei
+ * der Seitenleiste zählen die Tasten. Und `gemessen` muss größer null sein --
+ * eine Prüfung, die kein Ziel findet, soll rot werden statt grün.
+ *
+ * OFFEN (gemessen 2026-11-30, unverändert seit vor 0.9.84, behoben wird es mit
+ * 0.9.91): In niedrigen Schreibtisch-Fenstern überdeckt der Hinweis bei großer
+ * Schrift das rechte Ende von Tasten der Seitenleiste -- 1024 × 700 ab „Groß",
+ * 1280 × 600 bei „Extra groß". Diese Fenstergrößen prüft hier noch nichts.
+ */
 async function verdecktNavigation(page: Page) {
   return page.evaluate(() => {
     const hinweis = document.getElementById("sw-update-toast");
-    const nav = document.querySelector('[aria-label="Hauptnavigation"]');
-    if (!hinweis || !nav) return null;
+    if (!hinweis) return { gemessen: 0, befund: "kein Hinweis im Dokument" as string | null };
     const h = hinweis.getBoundingClientRect();
-    const n = nav.getBoundingClientRect();
-    const ueberlappt = h.bottom > n.top && h.top < n.bottom && h.right > n.left && h.left < n.right;
-    return ueberlappt ? `Hinweis ${Math.round(h.top)}..${Math.round(h.bottom)} über Navigation ${Math.round(n.top)}..${Math.round(n.bottom)}` : null;
+    const lage = (b: DOMRect) =>
+      `x ${Math.round(b.left)}..${Math.round(b.right)}, y ${Math.round(b.top)}..${Math.round(b.bottom)}`;
+    let gemessen = 0;
+    for (const nav of Array.from(document.querySelectorAll('[aria-label="Hauptnavigation"]'))) {
+      const n = nav.getBoundingClientRect();
+      // Die jeweils andere Leiste ist ausgeblendet und hat keine Fläche.
+      if (n.width === 0 || n.height === 0) continue;
+      const schwebt = getComputedStyle(nav).position === "fixed";
+      const ziele = schwebt ? [nav] : Array.from(nav.querySelectorAll("button"));
+      for (const ziel of ziele) {
+        const b = ziel.getBoundingClientRect();
+        if (b.width === 0 || b.height === 0) continue;
+        gemessen++;
+        if (h.bottom > b.top && h.top < b.bottom && h.right > b.left && h.left < b.right) {
+          const was = schwebt ? "Navigationsleiste" : `Taste „${(ziel.textContent || "").trim()}“ der Seitenleiste`;
+          return { gemessen, befund: `Hinweis (${lage(h)}) über ${was} (${lage(b)})` as string | null };
+        }
+      }
+    }
+    return { gemessen, befund: null as string | null };
   });
 }
 
@@ -1614,8 +1651,13 @@ test.describe("Update-Hinweis", () => {
       for (const stufe of UPDATE_STUFEN) {
         await zeigeUpdateHinweis(page, stufe.art, stufe.tage);
         await pruefeGeometrie(page, `Update-Hinweis (${stufe.beschreibung}) / ${groesse}`);
+        const navigation = await verdecktNavigation(page);
         expect(
-          await verdecktNavigation(page),
+          navigation.gemessen,
+          `Update-Hinweis (${stufe.beschreibung}) / ${groesse}: keine sichtbare Hauptnavigation gefunden – die Prüfung misst nichts`,
+        ).toBeGreaterThan(0);
+        expect(
+          navigation.befund,
           `Update-Hinweis (${stufe.beschreibung}) / ${groesse}: verdeckt die Hauptnavigation`,
         ).toBeNull();
       }
