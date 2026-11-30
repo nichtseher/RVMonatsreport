@@ -1,12 +1,13 @@
-# Gerätetest: die acht Dinge, die kein Prüflauf sehen kann
+# Gerätetest: die neun Dinge, die kein Prüflauf sehen kann
 
-**Stand: 0.9.47 (2026-09-17).** Diese Liste existiert, weil die ROADMAP den
+**Stand: 0.9.91 (2026-11-30)** — Punkt 9 ist neu, die Punkte 1 bis 8 stehen
+unverändert seit 0.9.47 (2026-09-17). Diese Liste existiert, weil die ROADMAP den
 Gerätetest als erledigt führt — auf Zuruf, ohne Protokoll. Die vier dort
 genannten Punkte sind bewusst kleinteilig, weil sich genau sie auf keinem
-Emulator zeigen. Hier stehen sie einzeln, mit den vier weiteren, die dieselbe
+Emulator zeigen. Hier stehen sie einzeln, mit den weiteren, die dieselbe
 Eigenschaft haben.
 
-**Aufwand: etwa eine halbe Stunde**, zwei Geräte für Punkt 4.
+**Aufwand: etwa eine Dreiviertelstunde**, zwei Geräte für die Punkte 4 und 9.
 
 Für jeden Punkt genügt eine von drei Antworten: **in Ordnung** /
 **stört, aber geht** / **geht nicht**.
@@ -140,6 +141,53 @@ Rückfrage zuerst **„Nur Vorlage senden"** wählen.
 - Landet der Text im richtigen Feld, und bleibt er dort?
 - Wird die Aufnahme sauber beendet, oder läuft das Mikrofon weiter?
 
+## 9. Abgleich per Datei, zwei echte Geräte (neu in 0.9.91)
+
+**So geht's:** Auf Gerät A: **Mehr → Abgleich per Datei → „Neue Wortfolge
+erzeugen"**. Auf Gerät B dieselbe Ansicht öffnen, die sechs Wörter eintippen,
+**„Koppeln"**. Auf A **„Fertig, Wortfolge ausblenden"**, dann **„Stand
+senden"** und die Datei an sich selbst mailen (oder in einen Cloud-Ordner
+legen). Auf B die Datei aus der Mail sichern und **„Datei einspielen"**.
+Danach dasselbe von B nach A.
+
+**Zu beantworten:**
+
+- Wie lange dauert es vom Tippen auf „Koppeln" bis zur Meldung „gekoppelt"?
+  (Am PC unter einer Sekunde, im Prüfbrowser mit der iPhone-Engine anderthalb.
+  Mehr als etwa fünf Sekunden wäre ein Befund.)
+- Zeigen beide Geräte **dieselbe vierstellige Kennung**?
+- Hat die Tastatur beim Eintippen der Wortfolge ein Wort „verbessert"
+  (Autokorrektur)?
+- „Stand senden": Öffnet sich das **Teilen-Menü**, und ist die E-Mail-App
+  dabei? Oder landet die Datei im Download-Ordner — und wenn ja, findet man sie
+  dort wieder?
+- Kommt die Datei als **Anhang** an, mit dem Namen
+  `rv-mobil-abgleich-JJJJ-MM-TT.txt`? Oder hat das Mailprogramm sie umbenannt,
+  die Endung geändert oder den Inhalt als Text in die Mail geschrieben?
+- „Datei einspielen": Lässt sich die Datei in der Dateiauswahl **finden und
+  auswählen** (auf dem iPhone über „Dateien")? Sind dort Dateien ausgegraut?
+- Stehen danach auf B die Zahlen von A — **und** weiterhin die eigenen von B?
+
+**Mit Screenreader (VoiceOver, NVDA) — ausnahmsweise auf dieser Liste, weil es
+ohne die beiden Geräte nicht geht:**
+
+- Wird die Wortfolge als Liste mit sechs Einträgen vorgelesen, jedes Wort
+  verständlich? Welche Wörter waren unklar? (Die Liste ist eingefroren und
+  lässt sich nicht mehr ändern — wissen wollen wir es trotzdem.)
+- Liest der Screenreader die Kennung Ziffer für Ziffer?
+- Nach „Koppeln", „Fertig, Wortfolge ausblenden" und „Kopplung aufheben": Wo
+  steht der Fokus, und wird die Meldung angesagt?
+- Ein absichtlicher Tippfehler in der Wortfolge: Sagt die App an, **welches**
+  Wort nicht stimmt?
+
+*Warum: Kein Prüfbrowser hat ein Teilen-Menü (gemessen am 2026-11-30:
+`navigator.share` fehlt in allen drei Profilen), die Dateiauswahl eines
+Telefons ist nirgends nachgebildet, und welche Dateitypen sich teilen lassen,
+entscheidet das Gerät. Dass die Datei auf `.txt` endet, ist eine Annahme —
+dieser Punkt prüft sie. Im Prüfnetz ist das Teilen-Menü gestellt: Geprüft ist
+damit, wie die App mit „geteilt" und „abgebrochen" umgeht, nicht, was ein
+Telefon anbietet.*
+
 ---
 
 ## Was danach passiert
@@ -150,4 +198,5 @@ durchgeführt" steht. Erst mit Datum, Gerät und Antwort je Punkt ist der
 Punkt 1.0-fähig.
 
 **Nicht auf dieser Liste**, weil es zum Screenreader-Durchlauf gehört und
-nicht hierher: alles, was mit VoiceOver, NVDA oder TalkBack vorgelesen wird.
+nicht hierher: alles, was mit VoiceOver, NVDA oder TalkBack vorgelesen wird —
+mit der einen Ausnahme in Punkt 9.

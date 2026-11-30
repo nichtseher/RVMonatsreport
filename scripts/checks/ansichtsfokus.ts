@@ -60,6 +60,7 @@ const ANSICHT_DATEI: Record<string, string> = {
   carryover: "components/CarryoverModal.tsx",
   bestand: "components/BestandModal.tsx",
   sync: "components/DeviceSyncModal.tsx",
+  abgleich: "components/DateiAbgleichModal.tsx",
   changelog: "components/ChangelogModal.tsx",
   erklaerung: "components/BarrierefreiheitModal.tsx",
 };

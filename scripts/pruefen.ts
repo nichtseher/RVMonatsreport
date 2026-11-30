@@ -28,6 +28,7 @@ import "./checks/felder";
 import "./checks/kategoriefarbe";
 import "./checks/sync-import";
 import "./checks/backup";
+import "./checks/kopplung";
 import "./checks/kodierung";
 import "./checks/symbole";
 import "./checks/speicher-schutz";

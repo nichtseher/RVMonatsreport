@@ -190,9 +190,10 @@ export default function HelpModal({ isOpen, onClose, vorlageId }: HelpModalProps
                 >
                   <p><strong>Ihre Daten bleiben ausschließlich auf Ihrem Gerät.</strong></p>
                   <p>Diese App ist eine "Offline-App". Das bedeutet, es gibt keinen Server, der im Hintergrund mithört oder Daten speichert. Alles, was Sie eintragen, bleibt im Speicher Ihres Browsers (z.B. Safari oder Chrome).</p>
-                  <p className="mt-2">Daten verlassen Ihr Gerät nur, wenn Sie es selbst auslösen – und dafür gibt es genau <strong>drei</strong> Wege:</p>
+                  <p className="mt-2">Daten verlassen Ihr Gerät nur, wenn Sie es selbst auslösen – und dafür gibt es genau <strong>vier</strong> Wege:</p>
                   <ul className="list-disc list-inside space-y-1 mt-1">
                     <li><strong>Excel-Report teilen</strong> – geht dorthin, wohin Sie ihn schicken.</li>
+                    <li><strong>Datensicherung oder Abgleich-Datei teilen</strong> – auch sie gehen dorthin, wohin Sie sie schicken. Die Abgleich-Datei ist immer verschlüsselt, die Datensicherung nur, wenn Sie ein Passwort setzen. Der Anbieter Ihres Postfachs oder Cloud-Ordners sieht in jedem Fall Dateiname, Größe und Zeitpunkt.</li>
                     <li><strong>Geräte-Sync</strong> – geht direkt zum Zielgerät, nicht über einen fremden Server.</li>
                     <li><strong>Diktat im Notizfeld</strong> – und das ist die Ausnahme, die Sie kennen sollten: Die Spracherkennung läuft <strong>nicht</strong> auf Ihrem Gerät. Ihre Aufnahme wird an den Anbieter Ihres Browsers übertragen (bei Chrome an Google, bei Safari an Apple). Die App fragt Sie einmal ausdrücklich, bevor das zum ersten Mal passiert; unter Optionen, Audio und Sprache können Sie die Zustimmung wieder zurücknehmen. Wenn Sie das nicht möchten, tippen Sie – das Notizfeld kann alles, was das Diktat kann. Auch die Sprachausgabe kann je nach Gerät eine Online-Stimme nutzen; die App bevorzugt Stimmen auf Ihrem Gerät.</li>
                   </ul>
@@ -217,7 +218,7 @@ export default function HelpModal({ isOpen, onClose, vorlageId }: HelpModalProps
                   icon={<Share2 className="text-[var(--accent)]" />}
                   title="Kann ich die App auf Handy und Laptop gleichzeitig nutzen?"
                 >
-                  <p>Ja. Von sich aus synchronisieren sich Handy und Laptop nicht automatisch – ein Eintrag auf dem Handy erscheint erst dann auf dem Laptop, wenn Sie beide Geräte einmal koppeln. Das geht auf zwei Arten unter Optionen → Geräte-Sync:</p>
+                  <p>Ja. Von sich aus synchronisieren sich Handy und Laptop nicht automatisch – ein Eintrag auf dem Handy erscheint erst dann auf dem Laptop, wenn Sie ihn übertragen. Dafür gibt es drei Wege. Der dritte, der <strong>Abgleich per Datei</strong>, braucht weder dasselbe WLAN noch beide Geräte gleichzeitig; er steht im nächsten Abschnitt. Die beiden anderen liegen unter Optionen → Geräte-Sync:</p>
                   <p><strong>Einmal-Übertragung:</strong> Ein Gerät zeigt einen Code an, das andere übernimmt ihn – gut, um Daten einmalig zu übertragen. Sie wählen dabei, ob die Daten <em>zusammengeführt</em> (empfohlen) oder <em>ersetzt</em> werden sollen.</p>
                   <p><strong>Live-Verbindung:</strong> Nach einer einmaligen Kopplung gleichen sich beide Geräte von selbst ab – immer dann, wenn sich etwas geändert hat. Sie können das Sync-Fenster danach schließen und ganz normal weiterarbeiten; oben erscheint der Hinweis <strong>„Live verbunden“</strong>. Voraussetzung: beide Geräte im gleichen WLAN, App auf beiden geöffnet.</p>
                   <p>Tippen Sie auf beiden Geräten kurz hintereinander etwas ein, bleiben <strong>beide Eingaben erhalten</strong> – jede Kategorie wird einzeln abgeglichen. Nur wenn Sie dieselbe Kategorie gleichzeitig auf beiden Geräten ändern, gilt die zuletzt getippte – und „zuletzt“ misst die Uhr jedes Geräts. <strong>Stellen Sie deshalb auf beiden Geräten die richtige Uhrzeit ein:</strong> Geht eine Uhr einige Minuten falsch, kann eine ältere Eingabe die neuere überstimmen. Das gilt auch für Name und Notiz: Eine Notiz von einem Gerät geht nicht verloren, nur weil Sie auf dem anderen einen Zähler ändern.</p>
@@ -228,6 +229,19 @@ export default function HelpModal({ isOpen, onClose, vorlageId }: HelpModalProps
                   <p><strong>Keine Kamera nötig:</strong> Auf dem empfangenden Gerät steht das Feld „Ohne Kamera: Code einfügen“ <strong>ganz oben</strong> – noch vor der Kameravorschau. Ein eingefügter Code wird sofort übernommen, Sie müssen danach keine Schaltfläche mehr suchen. Nur bei einem <em>verschlüsselten</em> Code fragt die App zuerst nach dem Passwort; dann tragen Sie es ein und tippen auf „Code übernehmen“. Jeder Code lässt sich auf dem sendenden Gerät mit „Code kopieren“ übertragen; eine Webcam am PC braucht es dafür nicht.</p>
                   <p><strong>Zum Antwort-Code der Live-Verbindung:</strong> Lassen Sie sich Zeit – nachgemessen funktioniert er noch nach mehreren Minuten. Sollte die Verbindung trotzdem nicht zustande kommen, erzeugen Sie auf dem zweiten Gerät einfach einen neuen Antwort-Code und übertragen ihn erneut.</p>
                   <p>Alternativ steht weiterhin die Funktion "Sicheres Backup" unter "Optionen" zur Verfügung. Alles funktioniert komplett offline – ganz ohne Server.</p>
+                </FAQItem>
+
+                <FAQItem
+                  icon={<Lock className="text-[var(--accent)]" />}
+                  title="Wie gleiche ich zwei Geräte per Datei ab?"
+                >
+                  <p>Unter <strong>Optionen → Abgleich per Datei</strong>. Der Weg ist für zwei eigene Geräte gedacht, die Sie dauerhaft nebeneinander benutzen – etwa Handy und Laptop. Die Geräte müssen dafür nicht im selben WLAN und nicht gleichzeitig eingeschaltet sein.</p>
+                  <p><strong>Einmal koppeln:</strong> Am ersten Gerät wählen Sie „Neue Wortfolge erzeugen“. Die App zeigt sechs Wörter; „Wortfolge vorlesen“ sagt sie an. Am zweiten Gerät tippen Sie dieselben sechs Wörter in das Feld „Wortfolge des anderen Geräts“ und wählen „Koppeln“ – Groß- und Kleinschreibung spielt keine Rolle. Danach zeigen beide Geräte dieselbe vierstellige <strong>Kennung</strong>. Stimmt sie nicht überein, koppeln Sie bitte neu.</p>
+                  <p><strong>Danach:</strong> „Stand senden“ erzeugt eine Textdatei mit dem Namen <strong>rv-mobil-abgleich</strong>, dem Datum und der Endung <strong>.txt</strong> und übergibt sie dem Teilen-Menü Ihres Geräts; wo es keines gibt, landet sie im Download-Ordner. Schicken Sie sie an Ihr anderes Gerät – zum Beispiel per E-Mail an sich selbst – und wählen Sie dort „Datei einspielen“. Der Stand wird <strong>zusammengeführt</strong>, nie ersetzt; dieselbe Datei können Sie gefahrlos mehrmals einspielen. Für die Gegenrichtung senden Sie vom zweiten Gerät zurück.</p>
+                  <p><strong>Die Wortfolge:</strong> Sie wird nur angezeigt, solange die Ansicht offen ist, und nirgends gespeichert. Geben Sie sie nicht auf demselben Weg weiter wie die Dateien – wer beides hätte, könnte die Dateien lesen. Wenn Sie sie am zweiten Gerät diktieren statt tippen, hört der Sprachdienst des Geräts mit. Ist die Wortfolge weg, bevor das zweite Gerät gekoppelt ist, heben Sie die Kopplung auf und erzeugen eine neue.</p>
+                  <p><strong>Was die Datei nicht ist:</strong> keine Datensicherung. Öffnen kann sie nur ein Gerät mit derselben Kopplung; für die Sicherung gibt es weiterhin Optionen → Datensicherung. Im Postfach oder Cloud-Ordner bleibt eine verschlüsselte Kopie liegen: Der Anbieter sieht Dateiname, Größe und Zeitpunkt, den Inhalt nicht.</p>
+                  <p><strong>Kopplung beenden:</strong> „Kopplung aufheben“ gilt nur für das Gerät, an dem Sie es wählen; das andere bleibt gekoppelt, bis Sie es auch dort tun. „Alle Daten von diesem Gerät löschen“ hebt die Kopplung ebenfalls auf. Ein neues oder zurückgesetztes Gerät koppeln Sie mit einer neuen Wortfolge – und zwar an beiden Geräten.</p>
+                  <p>Für das Zusammenführen gilt dasselbe wie beim Geräte-Sync: Jede Kategorie wird einzeln abgeglichen, Löschen wandert mit, und Ihre Liste Meine Demogeräte bleibt die des Geräts, an dem Sie gerade sitzen.</p>
                 </FAQItem>
 
                 <FAQItem
@@ -292,7 +306,7 @@ export default function HelpModal({ isOpen, onClose, vorlageId }: HelpModalProps
                   title="Wo finde ich was? Die vier Schaltflächen unten"
                 >
                   <p>Unten stehen vier Bereiche: <strong>Report</strong> (Ihre Zahlen), <strong>Zeit</strong> (Stempeluhr und Schichten), <strong>Archiv</strong> (frühere Monate und der Versand) und <strong>Mehr</strong>.</p>
-                  <p>Unter <strong>Mehr</strong> liegt alles Übrige – darunter <strong>Analyse</strong> mit der Auswertung über mehrere Monate, das Jahreskonto, Meine Demogeräte, die Datensicherung, der Geräteabgleich und diese Hilfe.</p>
+                  <p>Unter <strong>Mehr</strong> liegt alles Übrige – darunter <strong>Analyse</strong> mit der Auswertung über mehrere Monate, das Jahreskonto, Meine Demogeräte, die Datensicherung, der Geräteabgleich, der Abgleich per Datei und diese Hilfe.</p>
                   <p>Die Beschriftungen sind kurz, weil sie bei der Schriftgröße <strong>Extra groß</strong> sonst abgeschnitten werden. Die Bereiche selbst heißen weiterhin RV Report, RV Zeit und Archiv.</p>
                 </FAQItem>
 

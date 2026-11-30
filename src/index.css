@@ -826,6 +826,35 @@ input[type="range"].rv-slider::-moz-range-thumb {
   font-family: var(--font-sans, system-ui, sans-serif);
 }
 
+/* SCHREIBTISCH-LAYOUT (0.9.91): am Inhaltsbereich ausrichten, nicht am Fenster.
+
+   Gemessen am 2026-11-30, unveraendert seit vor 0.9.84: Mit `left: 50%` sass
+   der Hinweis mittig im FENSTER. Die Seitenleiste waechst mit der Schrift
+   (16rem ab 1024 px, 18rem ab 1280 px -- bei "Extra gross" 384 bzw. 432 px),
+   und in niedrigen Fenstern ueberdeckte der Hinweis das rechte Ende ihrer
+   Tasten: 1024 x 700 ab "Gross", 1280 x 600 bei "Extra gross". Bei 1280 x 900,
+   der einzigen Schreibtisch-Groesse des Pruefnetzes, reichte der Abstand --
+   deshalb sah es niemand.
+
+   `data-layout` setzt App.tsx. Die beiden Breiten sind die der Seitenleiste
+   dort (`w-64 xl:w-72`); wer die eine aendert, aendert die andere mit --
+   tests/oberflaeche.spec.ts ("Update-Hinweis im Schreibtisch-Fenster") wird
+   sonst rot. Die Schwellen stehen in rem wie die von Tailwind: Eine
+   Medienabfrage rechnet rem mit der Grundgroesse des Browsers, nicht mit der
+   gewaehlten Schriftgroesse, also 1024 und 1280 px bei jeder Einstellung. */
+@media (min-width: 64rem) {
+  [data-layout="schreibtisch"] .rv-update-hinweis {
+    --rv-seitenleiste: 16rem;
+    left: calc(var(--rv-seitenleiste) + (100vw - var(--rv-seitenleiste)) / 2);
+    max-width: min(calc(100vw - var(--rv-seitenleiste) - 2rem), 30rem);
+  }
+}
+@media (min-width: 80rem) {
+  [data-layout="schreibtisch"] .rv-update-hinweis {
+    --rv-seitenleiste: 18rem;
+  }
+}
+
 .rv-update-hinweis__text {
   margin: 0;
   min-width: 0;

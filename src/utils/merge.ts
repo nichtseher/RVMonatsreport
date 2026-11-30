@@ -567,15 +567,25 @@ export function zaehleVerworfenes(
   return { monate, schichten };
 }
 
-/** Satz für Toast, Ansage und Meldung im Fenster. Leer, wenn nichts verworfen wurde. */
-export function beschreibeVerworfenes(v: Verworfenes): string {
+/**
+ * Satz für Toast, Ansage und Meldung im Fenster. Leer, wenn nichts verworfen wurde.
+ *
+ * `ersetzenMoeglich`: Der Rat „wählen Sie ersetzen" stimmt nur dort, wo es diese
+ * Wahl gibt (Datensicherung, Geräte-Sync). Der Abgleich per Datei (0.9.91) führt
+ * ausschließlich zusammen -- derselbe Satz schickte den Nutzer dort zu einer
+ * Taste, die es nicht gibt.
+ */
+export function beschreibeVerworfenes(v: Verworfenes, ersetzenMoeglich = true): string {
   const teile: string[] = [];
   if (v.monate > 0) teile.push(`${v.monate} ${v.monate === 1 ? "Monat" : "Monate"}`);
   if (v.schichten > 0) teile.push(`${v.schichten} ${v.schichten === 1 ? "Schicht" : "Schichten"}`);
   if (teile.length === 0) return "";
-  return (
-    `Nicht übernommen wurde, was auf diesem Gerät gelöscht ist: ${teile.join(" und ")}. ` +
-    "Zum Zurückholen spielen Sie die Daten erneut ein und wählen „ersetzen“ statt „zusammenführen“; " +
-    "dabei werden die vorhandenen Daten überschrieben."
-  );
+  const anfang = `Nicht übernommen wurde, was auf diesem Gerät gelöscht ist: ${teile.join(" und ")}. `;
+  return ersetzenMoeglich
+    ? anfang +
+        "Zum Zurückholen spielen Sie die Daten erneut ein und wählen „ersetzen“ statt „zusammenführen“; " +
+        "dabei werden die vorhandenen Daten überschrieben."
+    : anfang +
+        "Beim Abgleich per Datei gilt eine Löschung für beide Geräte. " +
+        "Zum Zurückholen dient eine Datensicherung.";
 }

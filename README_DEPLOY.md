@@ -34,6 +34,8 @@ ab und die bisherige Fassung bleibt online:
 | Rechenkerne und Textkodierung | `npm run check` |
 | Oberfläche und Barrierefreiheit | `npm run check:ui` (Chromium + WebKit) |
 | Bekannte Sicherheitslücken | `npm audit --omit=dev` (nur Bericht, kein Abbruch) |
+| Bauen, dabei Sicherheitsrichtlinie und Startbündel prüfen | `npm run build` (`scripts/csp-pruefen.ts`, seit 0.9.91 `scripts/buendel-pruefen.ts`) |
+| Der gebaute Stand unter der echten Richtlinie | `npx playwright test --config=playwright.prod.config.ts` (seit 0.9.72) |
 
 `npm ci` statt `npm install`: Damit entspricht das ausgelieferte Bundle exakt
 der `package-lock.json`. Mit `npm install` erzeugten zwei aufeinanderfolgende
@@ -44,13 +46,20 @@ beobachtet).
 
 ## Nach dem Push: nachsehen, nicht annehmen
 
-Zwei Dinge sind hier schon schiefgegangen, beide unbemerkt:
+Drei Dinge sind hier schon schiefgegangen:
 
 - **Ein Push erzeugt nicht zwingend einen Lauf.** Am 2026-08-08 meldete `git
   push` Erfolg, und für die Fassung erschien nie ein Workflow-Lauf.
 - **Ein Lauf ist nicht zwingend erfolgreich.** Am 2026-09-02 liefen zwei
   Veröffentlichungen auf `failure`, und die Produktion stand fünf Tage auf
   einem älteren Stand, ohne dass es jemandem auffiel.
+
+- **Der jüngste Lauf zu einer Fassung ist nicht zwingend der Deploy.** Seit
+  dem 2026-11-30 ist Dependabot aktiv; seine Läufe tragen dieselbe Fassung
+  (`head_sha`) und melden nach unter einer Minute `success`, während der Deploy
+  noch läuft. Den Lauf über seine Nummer oder den Namen des Workflows
+  („Deploy PWA to GitHub Pages") verfolgen. Dependabots Pull Requests laufen
+  **nicht** durch das Prüftor — ein Merge nach `main` veröffentlicht sie.
 
 Deshalb: **Lauf UND Ergebnis prüfen.** Ohne `gh`-CLI über die öffentliche API —
 höchstens alle 30 Sekunden abfragen, unangemeldet sind 60 Anfragen pro Stunde

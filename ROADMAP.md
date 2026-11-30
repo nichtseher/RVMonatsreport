@@ -1,6 +1,6 @@
 # Roadmap — RV Monatsreport (RV Mobil)
 
-Stand: 2026-11-30, Version 0.9.90 (die Abschnitte unten tragen jeweils ihr eigenes Datum)
+Stand: 2026-11-30, Version 0.9.91 (die Abschnitte unten tragen jeweils ihr eigenes Datum)
 
 Diese Roadmap ist aus **gemessenen Befunden** entstanden, nicht aus Vermutungen.
 Wo eine Zahl steht, wurde sie nachgemessen. Punkte ohne Beleg sind als
@@ -44,13 +44,17 @@ weiterwandern:
 
 ---
 
-## 0.9.91 — geplant: Abgleich per Datei, und ein Altfehler am Update-Hinweis (Stand 2026-11-30)
+## 0.9.91 — Abgleich per Datei, und ein Altfehler am Update-Hinweis — GEBAUT UND GEPRÜFT (2026-11-30)
 
-### Altfehler: Der Update-Hinweis überdeckt Tasten der Seitenleiste — OFFEN
+**Veröffentlicht wird 0.9.91 erst auf Wort des Projektinhabers.** Bis dahin
+liegt die Fassung nur lokal; live ist 0.9.90. Was gemessen wurde, steht im
+[DEVLOG](DEVLOG.md) unter 0.9.91.
+
+### Altfehler: Der Update-Hinweis überdeckt Tasten der Seitenleiste — BEHOBEN
 
 Gemessen am 2026-11-30 (Wegwerf-Spec, Schreibtisch-Ansicht, vier Fenstergrößen ×
 drei Schriftgrößen × drei Stufen), unverändert seit vor 0.9.84: Der Hinweis
-sitzt mittig im **Fenster** (`left: 50%`), nicht mittig im Inhaltsbereich, und
+saß mittig im **Fenster** (`left: 50%`), nicht mittig im Inhaltsbereich, und
 die Seitenleiste wächst mit der Schrift (432 px bei „Extra groß" und 1280 px
 Fensterbreite).
 
@@ -61,14 +65,22 @@ Fensterbreite).
 | 1024 × 700 | Extra groß | alle | „Archiv", „Mehr" |
 | 1280 × 600 | Extra groß | fällig, Zwang | „Report", „Zeit", „Archiv" |
 
-Überdeckt wird jeweils das rechte Ende der Taste; Symbol und Beschriftung
-stehen links und bleiben sichtbar, die Tastatur ist nicht betroffen. Der
-Hinweis erscheint selten (nur wenn sich `sw.js` ändert). **Abhilfe:** den
-Hinweis im Schreibtisch-Layout am Inhaltsbereich ausrichten und diese
-Fenstergrößen ins Prüfnetz aufnehmen. Warum es niemand sah: Die Prüfung maß am
-Schreibtisch die ausgeblendete untere Leiste, also nichts (DEVLOG 2026-11-30).
+Überdeckt wurde jeweils das rechte Ende der Taste; Symbol und Beschriftung
+stehen links und blieben sichtbar, die Tastatur war nicht betroffen. Der
+Hinweis erscheint selten (nur wenn sich `sw.js` ändert). Warum es niemand sah:
+Die Prüfung maß am Schreibtisch die ausgeblendete untere Leiste, also nichts
+(DEVLOG 2026-11-30).
 
-### Abgleich per Datei — ENTSCHIEDEN, noch nicht gebaut
+**Abhilfe (0.9.91):** `App.tsx` setzt `data-layout` an die Wurzel; im
+Schreibtisch-Layout richtet `index.css` den Hinweis am Inhaltsbereich aus
+(`left` und `max-width` rechnen mit der Breite der Seitenleiste, 16 bzw.
+18 rem). Die neue Prüfung „Update-Hinweis im Schreibtisch-Fenster" (1024 × 700
+und 1280 × 600, drei Schriftgrößen × drei Stufen) ist **zuerst gegen den alten
+Stand gelaufen und hat genau die Zeilen der Tabelle gemeldet**. Danach: Der
+Hinweis beginnt in jeder gemessenen Lage mindestens 24 px rechts der
+Seitenleiste (1024 × 700 / „Extra groß": Leiste bis 384, Hinweis 408–1000).
+
+### Abgleich per Datei — GEBAUT
 
 Anlass (2026-11-07): der Wunsch des Projektinhabers nach Komfort — die Nutzer
 sollen „nicht andauernd neu verbinden müssen". Ein mitgebrachter Entwurf (Yjs,
@@ -100,8 +112,40 @@ Stattdessen, ohne Server:
   ändert `public/sw.js` und zeigt allen Installierten die Update-Meldung; auf
   dem iPhone geht es nicht.
 - **Hier nicht messbar.** Teilen-Menü und Dateiauswahl auf iPhone und Android,
-  und wie VoiceOver und NVDA die Wortfolge lesen. Das kommt in den
+  und wie VoiceOver und NVDA die Wortfolge lesen. Das steht als Punkt 9 im
   [Gerätetest](GERAETETEST.md).
+
+**Was daraus geworden ist (0.9.91):**
+
+- Die Ansicht **Optionen → Abgleich per Datei** (`DateiAbgleichModal.tsx`,
+  nachgeladen; auch über `?tab=abgleich`). Drei Zustände, keiner hinter einer
+  Einklappung: nicht gekoppelt · Wortfolge sichtbar · gekoppelt.
+- **Drei Dinge sind eingefroren**, jedes mit einem Wächter in
+  `scripts/checks/kopplung.ts`: die Wortliste (1024 Wörter, Prüfsumme), die
+  Ableitung (Festwert Wortfolge → Kennung und Schlüssel, in Chromium, WebKit und
+  Node gleich gemessen) und das Dateiformat `RVS1` (eine Datei aus 0.9.91 muss
+  lesbar bleiben). Der Grund ist bei allen dreien derselbe: Zwischen zwei
+  Geräten können 14 Tage Fassungsunterschied liegen.
+- **Jede Fehlerlage hat genau einen Grund** — keine Abgleich-Datei, eine
+  Datensicherung, ein Textcode, andere Kopplung, beschädigt, zu groß, neuere
+  Fassung. Die Fehlerklasse von 0.9.48 („falsches Passwort" für ein richtiges)
+  sollte hier gar nicht erst entstehen.
+- **Abweichung vom Plan, begründet:** Die Wortliste hat Wörter mit vier bis
+  sieben Buchstaben (geplant: drei bis sieben), und der Dateikopf trägt kein
+  eigenes Fassungsbyte — die Fassung steht in der Kennung `RVS1:` und ist über
+  die Zusatzdaten an den Prüfwert gebunden.
+
+**Offen und ausgewiesen:**
+
+- Der Gerätetest, Punkt 9 — vor allem, ob sich eine `.txt`-Datei auf iPhone und
+  Android teilen und wieder auswählen lässt. Das ist eine Annahme, keine
+  Messung.
+- Ein Durchlauf mit NVDA und VoiceOver durch die neue Ansicht.
+- Ein drittes Gerät lässt sich nur dazunehmen, indem alle Geräte neu gekoppelt
+  werden (die Wortfolge wird nicht gespeichert). Das ist die Folge der
+  Entscheidung, nichts Geheimes aufzubewahren, kein Versehen.
+- Weiterhin zurückgestellt: Dateien direkt vom Betriebssystem annehmen (siehe
+  oben). `?tab=abgleich` wäre dafür das Ziel.
 
 Der Push von 0.9.91 erfolgt nur auf Wort des Projektinhabers.
 

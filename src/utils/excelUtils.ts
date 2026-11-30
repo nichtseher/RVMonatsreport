@@ -34,9 +34,16 @@ export type ExportDelivery = "geteilt" | "heruntergeladen" | "abgebrochen";
 export const triggerFileDownload = async (
   wbout: any,
   fileName: string,
-  shareText?: string
+  shareText?: string,
+  /*
+    Der Dateityp als Parameter (0.9.91): Der Abgleich per Datei liefert eine
+    Textdatei über genau diesen Weg -- Teilen-Menü zuerst, sonst Download,
+    Abbruch ist kein Fehler. Eine dritte Kopie davon (die Datensicherung hat
+    schon eine eigene) wäre die falsche Antwort gewesen.
+  */
+  mimeType: string = XLSX_MIME,
 ): Promise<ExportDelivery> => {
-  const file = new File([wbout], fileName, { type: XLSX_MIME });
+  const file = new File([wbout], fileName, { type: mimeType });
 
   if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
@@ -52,7 +59,7 @@ export const triggerFileDownload = async (
     }
   }
 
-  const blob = new Blob([wbout], { type: XLSX_MIME });
+  const blob = new Blob([wbout], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

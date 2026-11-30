@@ -3,7 +3,7 @@ import { AccessibilitySettings, AccessibilityTheme, SectionsConfig } from "../ty
 import {
   Type, Volume2, Sparkles, HelpCircle, Lock, Settings2, ChevronRight,
   LayoutGrid, Clock, Sliders, Smartphone, Bell, Monitor, Palette, CalendarDays, Package,
-  BarChart3, Accessibility, ShieldCheck,
+  BarChart3, Accessibility, ShieldCheck, FileLock2,
 } from "lucide-react";
 import AnsichtsKopf from "./AnsichtsKopf";
 import VorlagenWahl from "./VorlagenWahl";
@@ -32,6 +32,13 @@ interface A11yModalProps {
   onOpenManage: () => void;
   onOpenBackup?: () => void;
   onOpenSync?: () => void;
+  /**
+   * Abgleich per Datei (0.9.91): zwei eigene Geräte einmal koppeln, danach den
+   * Stand als verschlüsselte Datei senden. Eigene Zeile neben dem Geräte-Sync,
+   * nicht ein vierter Weg darin -- der Sync-Bildschirm ist ein Dialog für
+   * „jetzt, mit beiden Geräten in der Hand", das hier ist ein Dauerzustand.
+   */
+  onOpenAbgleich?: () => void;
   onOpenChangelog?: () => void;
   /**
    * Das Jahreskonto (Resturlaub, Überstunden) war bis 0.9.32 AUSSCHLIESSLICH
@@ -235,6 +242,7 @@ export default function A11yModal({
   onOpenManage,
   onOpenBackup,
   onOpenSync,
+  onOpenAbgleich,
   onOpenChangelog,
   onOpenCarryover,
   onOpenBestand,
@@ -417,6 +425,16 @@ export default function A11yModal({
             hint="Daten offline auf ein zweites Gerät übertragen – auch ohne Kamera"
             onClick={onOpenSync}
             id="menu-sync"
+          />
+        )}
+        {onOpenAbgleich && (
+          <MenuRow
+            icon={<FileLock2 className="w-5 h-5" />}
+            iconClass="bg-[var(--cat-2)] text-[var(--primary-text)]"
+            label="Abgleich per Datei"
+            hint="Zwei Geräte einmal koppeln, dann den Stand als verschlüsselte Datei senden"
+            onClick={onOpenAbgleich}
+            id="menu-abgleich"
           />
         )}
         {onOpenBackup && (

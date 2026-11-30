@@ -1,6 +1,6 @@
 import { test, expect, Page, Browser } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { ALT_BLOB, ALT_PASSWORT } from "../scripts/vektoren";
+import { ALT_BLOB, ALT_PASSWORT, KOPPLUNG_DATEI, KOPPLUNG_WORTFOLGE, KOPPLUNG_ZAHL } from "../scripts/vektoren";
 
 /**
  * Der GEBAUTE Stand -- `npm run check:prod`.
@@ -82,6 +82,7 @@ test.describe("Der gebaute Stand", () => {
       for (const [muster, name] of [
         [/Formular anpassen/, "Formular anpassen"],
         [/Geräte-Sync/, "Geräte-Sync"],
+        [/Abgleich per Datei/, "Abgleich"],
         [/Datensicherung/, "Datensicherung"],
         [/Hilfe & Anleitung/, "Hilfe"],
         [/Was gibt's Neues/, "Neues"],
@@ -95,7 +96,7 @@ test.describe("Der gebaute Stand", () => {
         await sammle(page, befunde);
         gesehen.push(name);
       }
-      expect(gesehen.length, "nicht alle Ansichten wurden besucht").toBe(12);
+      expect(gesehen.length, "nicht alle Ansichten wurden besucht").toBe(13);
       expect(befunde.verstoesse, "Verstöße gegen die Sicherheitsrichtlinie").toEqual([]);
       expect(befunde.fehler, "Fehler in der Konsole").toEqual([]);
     } finally {
@@ -165,6 +166,72 @@ test.describe("Der gebaute Stand", () => {
 
       await sammle(page, befunde);
       expect(befunde.verstoesse, "Verstöße gegen die Sicherheitsrichtlinie").toEqual([]);
+    } finally {
+      await schliessen();
+    }
+  });
+
+  /*
+    Abgleich per Datei (0.9.91) im gebauten Stand.
+
+    Der Kern ist dieselbe Sorte Code, die 0.9.34 bis 0.9.47 nur in der
+    Produktion scheiterte: Schlüsselableitung, Verschlüsselung, Base64 -- und
+    dazu ein nachgeladenes Bündel, das die Wortliste trägt. `check` rechnet das
+    unter Node nach, `check:ui` gegen den Dev-Server; beide sehen weder die
+    Sicherheitsrichtlinie noch den minifizierten Stand.
+
+    Zwei Dinge werden hier bewiesen, die sonst niemand beweist:
+    1. Die AUSGELIEFERTE App leitet aus der Festwert-Wortfolge die Festwert-
+       Kennung ab -- im Browser, nicht in Node.
+    2. Sie öffnet die Datei, die 0.9.91 geschrieben hat (`KOPPLUNG_DATEI`),
+       und ihre eigene.
+  */
+  test("Abgleich per Datei: Festwert-Kopplung, Datei aus 0.9.91 und der eigene Umlauf -- mit der echten Richtlinie", async ({ browser }) => {
+    test.setTimeout(120_000);
+    const { page, befunde, schliessen } = await neueSeite(browser);
+    try {
+      await page.goto(`${BASIS}?tab=options`);
+      await page.getByRole("button", { name: /Abgleich per Datei/ }).first().click({ timeout: 20_000 });
+      await page.getByRole("heading", { name: /noch nicht gekoppelt/ }).waitFor({ timeout: 20_000 });
+
+      // 1. Die Festwert-Wortfolge eingeben: Die Kennung muss die vom 2026-11-30 sein.
+      await page.getByLabel("Wortfolge des anderen Geräts").fill(KOPPLUNG_WORTFOLGE.join(" "));
+      await page.getByRole("button", { name: "Koppeln" }).click();
+      await page.getByRole("heading", { name: /Dieses Gerät ist gekoppelt/ }).waitFor({ timeout: 30_000 });
+      const kennung = ((await page.locator("#abgleich-kennung").textContent()) || "").replace(/\s/g, "");
+      expect(kennung, "die gebaute App leitet aus der Festwert-Wortfolge eine andere Kennung ab").toBe(KOPPLUNG_ZAHL);
+
+      // 2. Die Datei aus 0.9.91 lässt sich einspielen.
+      const meldung = page.locator("#abgleich-meldung");
+      await page.setInputFiles('input[type="file"]', {
+        name: "rv-mobil-abgleich-2026-11-30.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from(KOPPLUNG_DATEI),
+      });
+      await expect(meldung).toContainText("eingespielt und mit den Daten auf diesem Gerät zusammengeführt", {
+        timeout: 20_000,
+      });
+
+      // 3. Der eigene Umlauf: senden, wieder einspielen.
+      const [download] = await Promise.all([
+        page.waitForEvent("download", { timeout: 30_000 }),
+        page.getByRole("button", { name: "Stand senden" }).click(),
+      ]);
+      const datei = readFileSync((await download.path()) as string, "utf8");
+      expect(datei.startsWith("RVS1:"), "keine Kennung RVS1").toBe(true);
+      await expect(meldung).toContainText("wurde gespeichert", { timeout: 10_000 });
+      await page.setInputFiles('input[type="file"]', { name: "umbenannt.txt", mimeType: "text/plain", buffer: Buffer.from(datei) });
+      await expect(meldung).toContainText("eingespielt und mit den Daten auf diesem Gerät zusammengeführt", {
+        timeout: 20_000,
+      });
+
+      // 4. Eine fremde Datei: benannt, nicht übernommen.
+      await page.setInputFiles('input[type="file"]', { name: "fremd.txt", mimeType: "text/plain", buffer: Buffer.from("Hallo Welt") });
+      await expect(meldung).toContainText("keine Abgleich-Datei von RV Mobil", { timeout: 10_000 });
+
+      await sammle(page, befunde);
+      expect(befunde.verstoesse, "Verstöße gegen die Sicherheitsrichtlinie").toEqual([]);
+      expect(befunde.fehler, "Fehler in der Konsole").toEqual([]);
     } finally {
       await schliessen();
     }

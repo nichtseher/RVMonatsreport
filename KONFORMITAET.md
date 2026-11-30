@@ -561,6 +561,19 @@ Nutzung ausdrücklich nach, und Hilfe wie README benennen den Weg. Für die
 Bewertung heißt das: Es gibt drei Wege, auf denen Daten das Gerät verlassen
 können, und alle drei sind nutzerausgelöst und benannt.
 
+**Nachtrag 2026-11-30 (0.9.91), Datenabfluss — nicht Teil der obigen
+Erhebung:** Mit dem „Abgleich per Datei" ist ein weiterer nutzerausgelöster
+Weg dazugekommen: eine verschlüsselte Datei (AES-256-GCM), die der Nutzer
+selbst über einen Dienst seiner Wahl verschickt. Dieser Dienst sieht Dateiname,
+Größe und Zeitpunkt, nicht den Inhalt; Hilfe, README und die Erklärung zur
+Barrierefreiheit benennen das. Die Zählung „drei Wege" im Absatz darüber ist
+damit überholt: Die Hilfe nennt seit 0.9.91 **vier** und führt dabei erstmals
+auch das Teilen der Datensicherung auf, das es seit jeher gibt und das in der
+Zählung fehlte. Die neue Ansicht ist automatisch geprüft (Tastatur,
+Fokusführung, Ansagen, Trefferflächen, Umbruch bei 320 und 360 px, Kontrast in
+allen vier Farbschemata); **ein Durchlauf mit Screenreader steht aus**, und
+dieser Nachtrag bewertet für sie kein Erfolgskriterium.
+
 Nicht herstellbar bleiben auf dieser Plattform: Klickjacking-Schutz
 (`frame-ancestors` wird im `<meta>` ignoriert, `X-Frame-Options` gibt es dort
 nicht), `X-Content-Type-Options` und `Permissions-Policy`. Das ist eine

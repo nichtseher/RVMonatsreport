@@ -20,20 +20,33 @@ import { base64ToBytes, bytesToBase64 } from "./base64";
 export const PROTOCOL = "RV1";
 export const CHUNK_SIZE = 450; // Zeichen pro QR-Code (zuverlässig scannbar)
 
+/*
+  Packen und Entpacken auf BYTES (0.9.91).
+
+  Bis 0.9.90 gab es nur die Textfassung unten -- Base64 hinein, Text heraus.
+  Der Abgleich per Datei (utils/abgleichDatei.ts) verschlüsselt den gepackten
+  Stand und braucht dafür die Bytes selbst; eine zweite Kopie der Packlogik
+  samt Obergrenze wäre genau die Sorte Doppelung, die hier schon bezahlt wurde.
+  Die Textfassung ruft jetzt nur noch diese beiden Funktionen auf.
+*/
+export async function packeBytes(roh: Uint8Array): Promise<{ bytes: Uint8Array; gepackt: boolean }> {
+  if (typeof CompressionStream === "undefined") {
+    return { bytes: roh, gepackt: false };
+  }
+  try {
+    const stream = new Blob([roh as BlobPart]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    const buffer = await new Response(stream).arrayBuffer();
+    return { bytes: new Uint8Array(buffer), gepackt: true };
+  } catch {
+    return { bytes: roh, gepackt: false };
+  }
+}
+
 export async function compressString(
   input: string,
 ): Promise<{ data: string; compressed: boolean }> {
-  const raw = new TextEncoder().encode(input);
-  if (typeof CompressionStream === "undefined") {
-    return { data: bytesToBase64(raw), compressed: false };
-  }
-  try {
-    const stream = new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate-raw"));
-    const buffer = await new Response(stream).arrayBuffer();
-    return { data: bytesToBase64(new Uint8Array(buffer)), compressed: true };
-  } catch {
-    return { data: bytesToBase64(raw), compressed: false };
-  }
+  const { bytes, gepackt } = await packeBytes(new TextEncoder().encode(input));
+  return { data: bytesToBase64(bytes), compressed: gepackt };
 }
 
 /**
@@ -45,16 +58,30 @@ export async function compressString(
  */
 export const MAX_ENTPACKT_BYTES = 32 * 1024 * 1024;
 
-export async function decompressString(base64: string, compressed: boolean): Promise<string> {
-  const bytes = base64ToBytes(base64);
-  if (!compressed) {
-    if (bytes.length > MAX_ENTPACKT_BYTES) throw new Error("Der Code ist zu groß.");
-    return new TextDecoder().decode(bytes);
+/**
+ * Die entpackten Daten überschreiten `MAX_ENTPACKT_BYTES`. Eine eigene
+ * Fehlerart, damit der Abgleich per Datei „zu groß" von „beschädigt"
+ * unterscheiden kann; der Meldungstext ist der bisherige.
+ */
+export class ZuGross extends Error {
+  constructor() {
+    super("Der Code ist zu groß.");
+    this.name = "ZuGross";
+  }
+}
+
+export async function entpackeBytes(bytes: Uint8Array, gepackt: boolean): Promise<Uint8Array> {
+  if (!gepackt) {
+    if (bytes.length > MAX_ENTPACKT_BYTES) throw new ZuGross();
+    return bytes;
   }
   if (typeof DecompressionStream === "undefined") {
     throw new Error("Dieses Gerät unterstützt die Dekomprimierung nicht.");
   }
-  const leser = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+  const leser = new Blob([bytes as BlobPart])
+    .stream()
+    .pipeThrough(new DecompressionStream("deflate-raw"))
+    .getReader();
   const teile: Uint8Array[] = [];
   let gesamt = 0;
   for (;;) {
@@ -63,7 +90,7 @@ export async function decompressString(base64: string, compressed: boolean): Pro
     gesamt += value.length;
     if (gesamt > MAX_ENTPACKT_BYTES) {
       await leser.cancel();
-      throw new Error("Der Code ist zu groß.");
+      throw new ZuGross();
     }
     teile.push(value);
   }
@@ -73,7 +100,11 @@ export async function decompressString(base64: string, compressed: boolean): Pro
     alles.set(teil, stelle);
     stelle += teil.length;
   }
-  return new TextDecoder().decode(alles);
+  return alles;
+}
+
+export async function decompressString(base64: string, compressed: boolean): Promise<string> {
+  return new TextDecoder().decode(await entpackeBytes(base64ToBytes(base64), compressed));
 }
 
 /** Kryptografisch sichere, kurze Transfer-ID */

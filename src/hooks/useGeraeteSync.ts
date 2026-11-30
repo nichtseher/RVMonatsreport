@@ -51,6 +51,17 @@ export interface GeraeteSyncParameter {
   onPersistFailure: OnPersistFailure;
 }
 
+/**
+ * Ergebnis des Einspielens einer Datei. Bis 0.9.71 lieferte der Weg nichts,
+ * und die Datensicherung meldete in jedem Fall Erfolg -- auch bei einer Datei,
+ * die die App gerade abgelehnt hatte: Toast "konnte nicht eingespielt werden"
+ * und darunter dauerhaft "Backup eingespielt".
+ */
+export type ImportErgebnis = { ok: true; hinweis?: string } | { ok: false; grund: string };
+
+/** Woher eine eingespielte Datei kommt -- bestimmt nur die Wortwahl der Meldungen. */
+export type DateiQuelle = "sicherung" | "abgleich";
+
 export interface GeraeteSync {
   /** Der komplette Stand als stabiler Text -- Grundlage jeder Uebertragung. */
   buildSyncPayload: () => string;
@@ -62,6 +73,15 @@ export interface GeraeteSync {
     strategy: "merge" | "replace",
     options?: ImportOptionen,
   ) => boolean;
+  /**
+   * Eine DATEI einspielen (Datensicherung, Abgleich per Datei): pruefen,
+   * uebernehmen, melden -- und dem Aufrufer sagen, wie es ausging.
+   */
+  spieleDateiEin: (
+    dataStr: string,
+    strategie: "merge" | "replace",
+    quelle: DateiQuelle,
+  ) => ImportErgebnis;
 }
 
 /**
@@ -220,6 +240,75 @@ export function useGeraeteSync(p: GeraeteSyncParameter): GeraeteSync {
     ],
   );
 
+  /*
+    Der Weg einer eingespielten DATEI -- bis 0.9.90 stand er in `App.tsx` an der
+    Datensicherung ausgeschrieben. Mit dem Abgleich per Datei (0.9.91) braucht
+    ihn eine zweite Ansicht; zwei Kopien davon haette dieses Projekt schon
+    einmal bezahlt (`ersetzeGesamtstand`, oben).
+
+    Die Texte der Datensicherung sind woertlich die bisherigen. Was sich
+    zwischen den beiden Quellen unterscheidet, steht in den Daten: die
+    Wortwahl, ob die Ansicht danach verlassen wird (die Sicherung fuehrt zurueck
+    in die Optionen, der Abgleich bleibt, wo man weiterarbeitet), und der Rat
+    zum Zurueckholen -- "ersetzen" gibt es beim Abgleich nicht.
+  */
+  const spieleDateiEin = useCallback(
+    (dataStr: string, strategie: "merge" | "replace", quelle: DateiQuelle): ImportErgebnis => {
+      /*
+        Das Ergebnis geht an die Ansicht zurueck (0.9.72): Sie zeigt bei einer
+        abgelehnten Datei den Grund statt "eingespielt". Toast und Ansage
+        bleiben -- wer die App nur hoert, hat sonst keine Rueckmeldung.
+      */
+      const abgelehnt = (grund: string): ImportErgebnis => {
+        triggerToast(grund);
+        announceToAriaAndSpeech(grund, true);
+        return { ok: false, grund };
+      };
+      const fehlschlag =
+        quelle === "sicherung"
+          ? "Fehler beim Laden des Backups."
+          : "Die Abgleich-Datei konnte nicht eingespielt werden.";
+      try {
+        // Gleiche Struktur-Pruefung wie beim Geraete-Sync: Eine beschaedigte
+        // Datei darf die App nicht in den Fehlerbildschirm schicken. Sie steht
+        // hier, weil sie den konkreten Grund liefert -- handleSyncImport meldet
+        // im stillen Modus nichts.
+        const geprueft = pruefeSyncPaket(JSON.parse(dataStr));
+        if (!geprueft.ok) {
+          return abgelehnt(`Diese Datei konnte nicht eingespielt werden. ${geprueft.grund}`);
+        }
+        /*
+          Was beim Zusammenfuehren wegen Loeschmarken wegfiel, steht in der
+          Meldung (0.9.87): Wer einen versehentlich geloeschten Monat
+          zurueckholen wollte, bekam "eingespielt" gemeldet -- und der Monat
+          blieb weg.
+        */
+        let hinweis = "";
+        const ok = handleSyncImport(dataStr, strategie, {
+          silent: true,
+          meldeVerworfenes: (v) => {
+            hinweis = beschreibeVerworfenes(v, quelle === "sicherung");
+          },
+        });
+        if (!ok) return abgelehnt(fehlschlag);
+        if (quelle === "sicherung") setActiveTab("options");
+        const erfolg =
+          quelle === "abgleich"
+            ? "Stand des anderen Geräts eingespielt und mit den Daten auf diesem Gerät zusammengeführt."
+            : strategie === "merge"
+              ? "Sicherung eingespielt und mit den vorhandenen Daten zusammengeführt."
+              : "Sicherung eingespielt. Die vorhandenen Daten wurden ersetzt.";
+        const text = erfolg + (hinweis ? ` ${hinweis}` : "");
+        triggerToast(text);
+        announceToAriaAndSpeech(text, true);
+        return hinweis ? { ok: true, hinweis } : { ok: true };
+      } catch {
+        return abgelehnt(fehlschlag);
+      }
+    },
+    [handleSyncImport, triggerToast, announceToAriaAndSpeech, setActiveTab],
+  );
+
   // Aktuelle Export-/Merge-Funktionen beim Live-Sync-Dienst hinterlegen, damit
   // der Hintergrund-Abgleich immer den aktuellen Stand sendet.
   useEffect(() => {
@@ -252,5 +341,5 @@ export function useGeraeteSync(p: GeraeteSyncParameter): GeraeteSync {
     return () => window.removeEventListener("pagehide", handleUnload);
   }, []);
 
-  return { buildSyncPayload, ersetzeGesamtstand, handleSyncImport };
+  return { buildSyncPayload, ersetzeGesamtstand, handleSyncImport, spieleDateiEin };
 }

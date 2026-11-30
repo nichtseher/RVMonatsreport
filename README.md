@@ -29,6 +29,17 @@ Die App ist **komplett serverlos** konzipiert:
   unverschlüsselt, `RVC2:` mit Passwort) oder über eine Live-Verbindung
   (WebRTC ohne STUN/TURN-Server; dafür sind zwei Kopplungscodes nötig). Es gibt
   keinen Relay- und keinen Signalisierungsserver.
+- **Abgleich per Datei, ebenfalls ohne Server (seit 0.9.91):** Zwei eigene
+  Geräte werden einmal über eine Wortfolge aus sechs Wörtern gekoppelt, die die
+  App erzeugt. Danach reist der Stand als verschlüsselte Textdatei (`RVS1:`,
+  AES-256-GCM) über einen Weg, den der Nutzer selbst wählt – E-Mail,
+  Cloud-Ordner, Kabel – und wird am anderen Gerät **zusammengeführt**, nie
+  ersetzt. Die Geräte müssen dafür weder im selben Netz noch gleichzeitig
+  eingeschaltet sein. **Zur Ehrlichkeit gehört:** Die Zusage „keine fremden
+  Server" gilt für die App, nicht für den Transportweg, den der Nutzer wählt –
+  dort bleibt eine verschlüsselte Kopie liegen, und der Anbieter sieht
+  Dateiname, Größe und Zeitpunkt. Die Wortfolge wird nicht gespeichert; die
+  Datei ist keine Datensicherung.
 - **Bericht an VL senden:** Der Excel-Report wird über den System-Teilen-Dialog
   (z. B. E-Mail) weitergegeben – erst nach ausdrücklicher Nutzeraktion.
 - **Erinnerung:** Die App erinnert ab dem 8. des Monats beim Öffnen lokal an die
@@ -41,7 +52,9 @@ Die App ist **komplett serverlos** konzipiert:
 - Excel-Export (Report und Zeiterfassung) mit Summenformeln
 - RV-Archiv mit Historie, Statistiken und Übertrag
 - Verschlüsseltes Backup (Export/Import als Datei)
-- Geräte-Synchronisation per QR-Code (offline)
+- Geräte-Synchronisation per QR-Code, Textcode oder Live-Verbindung (offline)
+- Abgleich per Datei für zwei dauerhaft gekoppelte Geräte (verschlüsselt, ohne
+  gemeinsames Netz)
 - Vollständig barrierefrei: Screenreader-Ansagen, Sprachausgabe, Fokusführung,
   Themes mit hohem Kontrast, skalierbare Schrift, Zoom nicht blockiert
 
@@ -53,6 +66,9 @@ npm run dev        # Entwicklungs-Server auf http://localhost:3000
 npm run build      # Produktions-Build (dist/)
 npm run start      # Produktions-Server (dist/server.cjs)
 npm run lint       # TypeScript-Prüfung
+npm run check      # Prüflauf der Rechenkerne (Zusammenführen, Excel, Zeit, Verschlüsselung, Kopplung)
+npm run check:ui   # Oberfläche und Barrierefreiheit (Playwright, drei Profile, rund 40 Minuten)
+npm run check:prod # der gebaute Stand unter der ausgelieferten Sicherheitsrichtlinie
 ```
 
 ## PWA / Installation

@@ -136,7 +136,9 @@ export default function BarrierefreiheitModal({ onClose }: BarrierefreiheitModal
         <h3 className="text-lg font-black">Ihre Daten bleiben auf Ihrem Gerät</h3>
         <p className="text-sm text-[var(--text-muted)] leading-relaxed">
           Die App arbeitet ohne Server: keine Nutzerkonten, keine Cloud, keine externen Schriften, keine
-          Auswertung. Der Geräteabgleich läuft direkt zwischen zwei Geräten. Das steht in dieser
+          Auswertung. Der Geräteabgleich läuft direkt zwischen zwei Geräten. Beim Abgleich per Datei
+          verschicken Sie selbst eine verschlüsselte Datei; der Dienst, den Sie dafür wählen, sieht
+          Dateiname, Größe und Zeitpunkt, den Inhalt nicht. Das steht in dieser
           Erklärung, weil es zur Wahlfreiheit gehört: Wer ein Hilfsmittel nutzt, soll dafür nicht mehr
           von sich preisgeben müssen als andere.
         </p>

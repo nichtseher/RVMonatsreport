@@ -96,6 +96,22 @@ pruefe("die drei offenen Nachweise stehen in beiden Fassungen", () => {
   gleich(fehlend, [], "diese Angaben fehlen");
 });
 
+/*
+  Seit 0.9.91 verlässt ein Stand das Gerät auch als Datei über einen Dienst,
+  den der Nutzer wählt. „Der Geräteabgleich läuft direkt zwischen zwei Geräten"
+  allein wäre seitdem die halbe Wahrheit -- und zwar in dem Abschnitt, der
+  begründet, warum der Datenschutz zur Barrierefreiheit gehört.
+*/
+pruefe("der Abgleich per Datei ist in beiden Fassungen offengelegt", () => {
+  for (const [name, text] of [["Markdown", md], ["Ansicht", sichtbar]] as const) {
+    wahr(/Abgleich per Datei/.test(text), `${name}: der Abgleich per Datei kommt nicht vor`);
+    wahr(
+      /Dateiname, Größe und\s+Zeitpunkt/.test(text),
+      `${name}: es fehlt, was der gewählte Dienst von der Datei sieht`,
+    );
+  }
+});
+
 pruefe("die Markdown-Fassung verweist auf die Ansicht in der App", () => {
   wahr(
     /BarrierefreiheitModal\.tsx/.test(md),

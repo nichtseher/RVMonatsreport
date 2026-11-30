@@ -57,6 +57,9 @@ const ANSICHTEN: Ansicht[] = [
   { name: "Formular anpassen", tab: "options", klicks: [/Formular anpassen/], warten: /Formular anpassen/ },
   { name: "Felder verwalten", tab: "options", klicks: [/Formular anpassen/, /Eigene Felder löschen/], warten: /Eigene Felder löschen/ },
   { name: "Geräte-Sync", tab: "options", klicks: [/Geräte-Sync/], warten: /^Geräte-Sync$/ },
+  // 0.9.91. Über den Klickweg, wie die übrigen Ansichten hinter „Mehr"; die Zustände
+  // darunter (Wortfolge, gekoppelt, Meldungen) misst oberflaeche.spec.ts.
+  { name: "Abgleich per Datei", tab: "options", klicks: [/Abgleich per Datei/], warten: /^Abgleich per Datei$/ },
   { name: "Datensicherung", tab: "options", klicks: [/Datensicherung/], warten: /Datensicherung/ },
   { name: "Hilfe", tab: "options", klicks: [/Hilfe & Anleitung/], warten: /^Hilfe & Anleitung$/ },
   { name: "Jahreskonto", tab: "options", klicks: [/Jahreskonto/], warten: /^Jahreskonto$/ },

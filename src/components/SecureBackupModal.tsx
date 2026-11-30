@@ -11,13 +11,9 @@ const MIN_PASSWORT = 8;
 const fehlerText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const fehlerName = (e: unknown): string => (e instanceof Error ? e.name : "");
 
-/**
- * Ergebnis des Einspielens. Bis 0.9.71 lieferte `onImport` nichts, und das
- * Fenster meldete in jedem Fall Erfolg -- auch bei einer Datei, die die App
- * gerade abgelehnt hatte: Toast "konnte nicht eingespielt werden" und darunter
- * dauerhaft "Backup eingespielt".
- */
-export type ImportErgebnis = { ok: true; hinweis?: string } | { ok: false; grund: string };
+// Das Ergebnis des Einspielens steht seit 0.9.91 beim gemeinsamen Weg
+// (hooks/useGeraeteSync.ts): Der Abgleich per Datei braucht denselben Typ.
+import type { ImportErgebnis } from "../hooks/useGeraeteSync";
 
 interface SecureBackupModalProps {
   isOpen: boolean;

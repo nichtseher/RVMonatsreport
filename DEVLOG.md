@@ -10,6 +10,181 @@ nicht die Beweggründe dahinter.
 
 ---
 
+## 2026-11-30 — v0.9.91: Abgleich per Datei; der Update-Hinweis verdeckt die Seitenleiste nicht mehr
+
+> **STAND AM SITZUNGSENDE: 0.9.91 ist NICHT veröffentlicht.** Die Fassung liegt als lokaler Commit auf `main`,
+> `origin/main` und die Produktion stehen auf `b3baf2d` (0.9.90). **Der Push erfolgt nur auf Wort des
+> Projektinhabers** (seine Entscheidung vom 2026-11-30). Wer diese Zeile in einer späteren Sitzung liest und
+> `git rev-list --count origin/main..main` größer null findet: Das ist dieser Stand, kein vergessener.
+
+### Nachtrag zum Eintrag darunter: der Deploy von 0.9.90
+
+Der Eintrag vom selben Tag endet mit „ob der Deploy grün war, steht im nächsten Eintrag". Hier:
+
+- Lauf `46391557326` („Deploy PWA to GitHub Pages", `event: push`) für `b3baf2d`: **`completed` / `success`**,
+  09:32:52Z → 10:05:55Z (33 min). Heute über die API noch einmal abgefragt.
+- Ausgeliefert wird `assets/index-XCMraK39.js`, 426.325 Byte, mit der Marke `0.9.90` (heute erneut gemessen). In der
+  Sitzung davor zusätzlich gemessen: dieses Bündel und die drei Vorlagen-Bündel bytegleich mit dem lokalen Build;
+  `sw.js` gleich dem Git-Blob und unverändert seit 0.9.84 — es erschien also keine Update-Meldung.
+- Kein offenes Issue `deploy-fehler`.
+- **Dependabot ist seit diesem Push aktiv** und hat binnen zehn Minuten die Pull Requests #4–#13 geöffnet (vite
+  6.4.3 → 8.4.0, `@vitejs/plugin-react` 5 → 6, lucide-react 0.546 → 1.82, react, tailwindcss 4.3.3 → 4.3.5, fünf
+  Actions-Hauptversionen); alle zehn sind heute noch offen. Zwei Folgen, beide jetzt in `CLAUDE.md` und
+  `README_DEPLOY.md`: Seine Läufe tragen dieselbe `head_sha` — „der jüngste Lauf zur Fassung" war ein
+  Dependabot-Lauf (47 s, `success`), während der Deploy noch lief; ein Wächter verfolgt die Laufnummer. Und die PRs
+  laufen nicht durchs Prüftor: Ein Merge nach `main` veröffentlicht sie. **Sie bleiben offen, bis der Projektinhaber
+  entscheidet;** Updates gehören lokal unter das volle Tor.
+
+### Vorarbeit (B0), ohne Produktcode
+
+- `npm audit fix` (nur Build- und Entwicklungswerkzeuge): vite 6.4.3 → 6.4.6, body-parser 1.20.8 → 1.20.9, proxy-addr
+  2.0.7 → 2.0.8, qs 6.16.0 → 6.16.2, source-map-js 1.2.1 → 1.3.0. Danach meldet `npm audit` noch zwei Einträge
+  mittlerer Stufe, beide `uuid` über `exceljs` — die Abhilfe wäre ein Rückschritt auf exceljs 3.4.0 und bleibt
+  wie bisher liegen.
+- Messung in allen drei Prüfprofilen (Wegwerf-Spec, gelöscht): `navigator.share` und `navigator.canShare` sind
+  überall `undefined` — **welche Dateitypen sich teilen lassen, ist hier nicht messbar.** PBKDF2-SHA256 mit 600.000
+  Runden: 80–83 ms in Chromium, 815 ms in Playwright-WebKit. HKDF und AES-GCM mit Zusatzdaten gehen in beiden; eine
+  veränderte Zusatzangabe wird abgelehnt. Ein `Uint8Array` und auch ein nicht exportierbarer `CryptoKey` überleben
+  in IndexedDB das Neuladen. `CompressionStream("deflate-raw")` gibt es in beiden Engines.
+- **Derselbe Festwert in Chromium, WebKit und Node 24:** Wortfolge `apfel birne dach eimer feder gabel` → Kennung
+  `533f785758d3b6a8`, Schlüssel beginnt `7a2726556cf0c22e`. Heute mit einem Skript nachgestellt, um die genaue
+  Ableitung festzuhalten (leeres HKDF-Salt — mit dem App-Salt kommt etwas anderes heraus), und danach vom echten
+  Code getroffen.
+
+### Was gebaut ist
+
+**Abgleich per Datei** (Entscheidung und Begründung: ROADMAP). Zwei eigene Geräte werden einmal über sechs Wörter
+gekoppelt, die die App erzeugt; danach reist der Stand als verschlüsselte Textdatei über einen Weg, den der Nutzer
+wählt, und wird am anderen Gerät zusammengeführt — nie ersetzt.
+
+- `src/utils/kopplungsWoerter.ts` — die Wortliste, eingefroren.
+- `src/utils/kopplung.ts` — Wortfolge würfeln und lesen, Ableitung, Speichern/Laden/Aufheben.
+- `src/utils/abgleichDatei.ts` — das Format `RVS1`, `versiegle` / `oeffne`, die Sätze zu jedem Grund.
+- `src/utils/syncCode.ts` — Packen und Entpacken auf Bytes herausgelöst (`packeBytes`, `entpackeBytes`, eigene
+  Fehlerart für „zu groß"); die Textfassung ruft sie nur noch auf.
+- `src/components/DateiAbgleichModal.tsx` — die Ansicht (nachgeladen), `activeTab: "abgleich"`, auch über
+  `?tab=abgleich`. Menüzeile unter Optionen → Daten & Hilfe.
+- `src/hooks/useGeraeteSync.ts` — `spieleDateiEin`: der Weg einer eingespielten Datei, bisher in `App.tsx` an der
+  Datensicherung ausgeschrieben, jetzt für beide Ansichten. Die Texte der Datensicherung sind wörtlich die alten.
+- `utils/excelUtils.ts` — `triggerFileDownload` nimmt den Dateityp als Parameter (keine dritte Kopie).
+- `utils/merge.ts` — `beschreibeVerworfenes(v, ersetzenMoeglich)`: Der Rat „wählen Sie ersetzen" stimmt beim
+  Abgleich per Datei nicht, dort gibt es die Wahl nicht.
+
+**Der Update-Hinweis** richtet sich im Schreibtisch-Layout am Inhaltsbereich aus (`data-layout` an der Wurzel,
+gesetzt von `App.tsx`; Regel in `index.css`).
+
+### Die Wortliste — wie sie entstand und was davon belegt ist
+
+1.835 Kandidaten von Hand gesammelt (Hauptwörter zuerst, Verben und Eigenschaftswörter als Reserve, die am Ende nicht
+gebraucht wurde). Ein Wegwerf-Werkzeug hat gefiltert: nur a–z, keine Wörter mit y, mit c außerhalb von ch/ck, mit
+th/ph/rh, mit ss am Ende, mit v außer in ver-/vor-/Vater/Vogel/Volk; dazu eine Ausschlussliste aus Gleichklängen
+(Wal/Wahl, Rad/Rat, Lehrer/leerer, Welle/Wälle, Hengst/hängst), Schreibvarianten (Grafik, Zepter, Zirkus), Wörtern
+mit fremder Aussprache und solchen, die in einer Zufallsfolge nichts zu suchen haben. Dann der Abstand: Je zwei
+Wörter liegen mindestens zwei Schritte auseinander, **ein Buchstabendreher zählt als ein Schritt**. 518 Kandidaten
+fielen daran. Von Hand durchgesehen und weitere 80 aussortiert (selten, regional, fehleranfällige Doppelungen wie
+Makrele/Forelle). Ergebnis: **1.024 Wörter, 95 mit vier, 322 mit fünf, 366 mit sechs, 241 mit sieben Buchstaben** —
+alle Hauptwörter.
+
+**Abweichung vom Plan:** vier bis sieben Buchstaben statt drei bis sieben. Dreibuchstabige Wörter wurden nicht
+gebraucht und sind für Tippfehler die anfälligsten.
+
+**Die Gegenprüfung mit Word hat zuerst sich selbst geprüft — und das war nötig.** Word 16.0 (Build 20625),
+deutsches Wörterbuch `MSSP7GE.LEX`, per COM: kein Wort der Liste beanstandet. Aber von vier Kontrollwörtern, die
+beanstandet werden MUSSTEN, kam eines durch: **Word nimmt „Fenstre" an** — ebenso „Zwibel", „Katzee", „Lavine",
+„Fedder", „Wiesent" (mit `Document.SpellingErrors` und mit `Application.CheckSpelling` gleich gemessen; „Birrne"
+und „Kupffer" lehnt es ab). Das ist ein grober Filter, kein Beleg. Deshalb zusätzlich jedes Wort im freien deutschen
+Hunspell-Wörterbuch nachgeschlagen (igerman98/frami, Fassung 20161207+frami20170109, aus dem LibreOffice-Repository
+geladen, nur gelesen): **969 als wörtlicher Eintrag, 38 über eine Bildungsregel („Ordnung" aus „ordnen"), 17 als
+zwei bekannte Teile („Bahnhof"), 0 ohne Beleg.** Ein Wort ohne Beleg („Fussel") wurde ersetzt. Auch hier lief eine
+Gegenprobe mit: Die Falschschreibungen von oben findet der Nachschlag nicht.
+
+*Was das nicht belegt:* dass jedes Wort jedem geläufig ist, und wie eine Sprachausgabe es spricht. Das steht im
+Gerätetest.
+
+### Ableitung und Dateiformat
+
+- Wortfolge (klein, mit je einem Leerzeichen verbunden) → PBKDF2-SHA256, Salt `rvmobil/kopplung/v1`, 600.000 Runden
+  → HKDF-SHA256 mit leerem Salt: Info `RVS1 Kennung` → 8 Byte Kennung, Info `RVS1 Datei` → Schlüssel für AES-256-GCM.
+  **Eigene Rundenzahl**, nicht `ITERATIONEN_SICHERUNG`: Die der Sicherung darf wachsen (sie steht im Dateikopf),
+  diese hier nie.
+- Datei: `RVS1:` + Base64 von Kopf (Schalter, Kennung, IV — 21 Byte) und Chiffre. Kennung `RVS1:` und Kopf sind als
+  Zusatzdaten an den Prüfwert gebunden. **Abweichung vom Plan:** kein Fassungsbyte im Kopf. Die Fassung steht in
+  der Kennung davor; zweimal geführt gäbe es eine Lage, die sich nicht ehrlich benennen lässt.
+- Gespeichert werden Kennung, Schlüssel (32 Byte) und Zeitpunkt in IndexedDB — **nicht die Wortfolge**. In der
+  laufenden App ist der Schlüssel ein nicht exportierbarer `CryptoKey`.
+- `oeffne` wirft nie und ordnet jede Fehlerlage genau einem Grund zu. „Andere Kopplung" nennt beide Kennungen als
+  Beobachtung — das bleibt wahr, auch wenn ein Übertragungsfehler die Kennung getroffen hätte, was sich von einer
+  fremden Kopplung nicht unterscheiden lässt.
+
+### Geprüft — und jede Prüfung zuerst gegen einen kaputten Stand
+
+- **`npm run check`: 456 → 509 Prüfungen.** 49 in `scripts/checks/kopplung.ts` (Liste, Wortfolge, Festwert der
+  Ableitung, Speicher, Format, zwei Geräte), dazu je eine für den Satz ohne „ersetzen", die Offenlegung in der
+  Erklärung, die Breiten-Matrix und die Vorlade-Liste.
+- **36 absichtliche Beschädigungen des Kerns, 36 von der erwarteten Prüfung bemerkt** (Zusatzdaten leer, Kennung
+  nicht verglichen, fester IV, Rundenzahl/Salt/Info geändert, Sperre beim Löschen übergangen, Wortfolge
+  mitgespeichert, ein Wort der Liste geändert …). Wegwerf-Skript, Quelldateien danach bytegleich zurück.
+- **Neue Spec `tests/abgleich-datei.spec.ts`:** zwei echte Browserkontexte koppeln (gleiche Kennung), A sendet, B
+  spielt ein, Gegenrichtung, Wiederholung ohne jede Änderung im Archiv; fremde Kopplung, gekürzte Datei, Sicherung,
+  Fremdtext je beim Namen genannt und nichts übernommen; Fehler am Feld angesagt, Fokus bleibt; Kopplung übersteht
+  das Neuladen, steht in keiner Sicherung; „Alle Daten löschen" entkoppelt. **In Chromium und WebKit.** Das
+  Teilen-Menü ist gestellt (`navigator.share` ersetzt): „geteilt" und „abgebrochen" werden ehrlich gemeldet, ohne
+  zusätzlichen Download. **6 Beschädigungen der Ansicht, 6 bemerkt.**
+- **Oberfläche:** die Ansicht in `ANSICHTEN` und `EINSTIEGE`, vier Zustände in `ABGLEICH_ZUSTAENDE` (Fehler am
+  Feld, Wortfolge sichtbar, gekoppelt, Datei abgelehnt) — Geometrie in allen drei Profilen, axe, Namen, Kontrast in
+  den drei übrigen Schemata, breite Schrift; die Rückfrage „Kopplung aufheben" in `RUECKFRAGEN` (die sechzehnte).
+  Erster Lauf dieser 97 Fälle ohne Befund. Bildschirmfotos von neun Zuständen in allen drei Profilen erzeugt; sechs
+  davon angesehen (Handy und Schreibtisch, auch „Extra groß" — die WebKit-Bilder nicht). Dabei gefunden und geändert: Die Kennung brach bei „Extra groß" mitten durch („1 3 8" / „6") —
+  jetzt mit geschützten Leerzeichen; „1.hasel" ohne Leerzeichen im Text.
+- **Der gebaute Stand (`check:prod`, jetzt 5 Fälle):** Die ausgelieferte App leitet aus der Festwert-Wortfolge im
+  Browser die Festwert-Kennung ab, öffnet die Datei aus 0.9.91 und ihre eigene — unter der echten
+  Sicherheitsrichtlinie, ohne Verstoß und ohne Konsolenfehler.
+- **`scripts/buendel-pruefen.ts` (neu, Teil von `npm run build`):** Weder die Wortliste noch die Vorlagen stehen in
+  dem, was `index.html` beim Start lädt. Gegenprobe: ein statischer Import → Build bricht ab. Startbündel 426,33 →
+  428,33 kB (125,93 → 126,49 gzip); das Bündel der Ansicht mit der Liste 27,33 kB (10,42 gzip).
+- **Update-Hinweis:** Die neue Prüfung „im Schreibtisch-Fenster" (1024 × 700, 1280 × 600) **meldete auf dem alten
+  Stand genau die Zeilen der ROADMAP-Tabelle** („Mehr" bei Groß, „Archiv" bei Extra groß, „Report" bei 1280 × 600).
+  Nach der Abhilfe: 1024 × 700 / Extra groß — Seitenleiste bis 384, Hinweis 408–1000; 1280 × 600 / Extra groß — 432,
+  Hinweis 496–1216. Mindestabstand in allen neun Lagen 24 px.
+- **Zwei Listen, die niemand zählte, zählt jetzt jemand** (`scripts/checks/ansichtsdeckung.ts`): `ANSICHTEN` in
+  `tests/vorlagen-breite.spec.ts` — die neue Ansicht fehlte dort zunächst, und keine Pflichtliste nannte sie — und
+  die Vorlade-Liste in `App.tsx` (bis 0.9.56 fehlten dort zwei Ansichten). Die zweite gegen einen kaputten Stand
+  gelaufen: rot.
+
+### Das Prüftor über den Endstand (nach `npm ci`)
+
+| Schritt | Ergebnis |
+|---|---|
+| `npm run lint` | ohne Befund |
+| `npm run check` | **509 Prüfungen** bestanden |
+| `npm run check:ui`, vollständig | **938 bestanden, 0 fehlgeschlagen**, 913 profilbedingt übersprungen — 1.851 Fälle über drei Profile, **41,5 min** (13:33:19Z → 14:14:50Z) |
+| `npm run check:prod` | gebaut, Sicherheitsrichtlinie und Startbündel in Ordnung, **5 von 5** (28,8 s) |
+
+Der vollständige Lauf war der erste über den Endstand und blieb beim ersten Mal ohne Fehlschlag. Während er lief,
+wurde keine Datei angefasst. Danach geändert sind nur noch diese Tabelle, zwei Zahlen in `CLAUDE.md` und die
+Bündelgröße oben — `lint` und `check` liefen darüber noch einmal.
+
+### Nicht geprüft, und deshalb ausgewiesen
+
+- **Teilen-Menü und Dateiauswahl eines echten Telefons**, und ob sich eine `.txt` dort teilen lässt. Annahme, keine
+  Messung → `GERAETETEST.md`, Punkt 9.
+- **Kein Durchlauf mit NVDA oder VoiceOver** durch die neue Ansicht; wie die Wortfolge klingt, ist offen.
+- Die Schlüsselableitung auf einem echten Handy (Dauer). Im Prüf-WebKit dieses Rechners anderthalb Sekunden bis zur
+  Anzeige.
+- Der Festwert unter Node 20 (dem des Deploy-Laufs) ist hier nicht gemessen — PBKDF2 und HKDF sind genormt, der
+  Lauf im Tor wird es zeigen.
+- Der nicht exportierbare Schlüssel in IndexedDB auf echtem iOS-Safari — deshalb liegen die 32 Byte dort.
+
+### Dokumentation
+
+Hilfe (vier statt drei Wege, auf denen Daten das Gerät verlassen — das Teilen der Datensicherung stand bisher nicht
+in der Zählung; eigener Abschnitt zum Abgleich per Datei), Changelog (0.9.91 ausgeschrieben, 0.9.81 entfällt),
+README, `GERAETETEST.md` (Punkt 9), Erklärung zur Barrierefreiheit in beiden Fassungen (der Satz „läuft direkt
+zwischen zwei Geräten" war allein nicht mehr die ganze Wahrheit; `erklaerung.ts` vergleicht die Ergänzung),
+`KONFORMITAET.md` (Nachtrag), ROADMAP, `CLAUDE.md`, `README_DEPLOY.md`.
+
+---
+
 ## 2026-11-30 — 0.9.85–0.9.90 nachgeprüft und veröffentlicht (keine neue Fassung)
 
 **Was war.** Die sechs Fassungen vom 2026-10-30 lagen einen Monat nur lokal: `main` sechs Commits vor `origin/main`,

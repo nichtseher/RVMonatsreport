@@ -55,7 +55,6 @@ import { rueckfrageOffen } from "./utils/rueckfrage";
 import { stempeln, stempelnGeaenderte } from "./utils/zeitstempel";
 import { baueMonatsstand, folgemonat, abschlussDetails, legeMonatsfelderAb } from "./utils/monatsstand";
 import { summiereStunden } from "./utils/stunden";
-import { pruefeSyncPaket } from "./utils/syncSchema";
 import {
   sichereSpeicher,
   beurteileSpeicher,
@@ -68,7 +67,6 @@ import {
 // hier und in HistoryModal.tsx -- drei Kopien, die auseinanderlaufen konnten.
 import { formatMonthGerman } from "./utils/dateUtils";
 import { subscribeLiveSync, getLiveSyncSnapshot, disconnectLiveSync } from "./utils/liveSync";
-import { beschreibeVerworfenes } from "./utils/merge";
 import A11yModal from "./components/A11yModal";
 import QuickEntryPanel from "./components/QuickEntryPanel";
 import MonatsKarte from "./components/MonatsKarte";
@@ -87,9 +85,15 @@ import ZielFormular from "./components/ZielFormular";
   komprimiert) -- Ladezeit zählt im Aussendienst bei schlechtem Netz.
 */
 const SecureBackupModal = React.lazy(() => import("./components/SecureBackupModal"));
-// Nur der Typ -- wird beim Uebersetzen entfernt und zieht die Ansicht nicht ins Startbuendel.
-import type { ImportErgebnis } from "./components/SecureBackupModal";
 const DeviceSyncModal = React.lazy(() => import("./components/DeviceSyncModal"));
+/*
+  Abgleich per Datei (0.9.91). Nachgeladen wie die beiden darüber -- und hier
+  zählt es doppelt: An dieser Ansicht hängen die Wortliste der Kopplung (1024
+  Wörter) und die Schlüsselableitung. Beides hat im Startbündel nichts zu
+  suchen; `scripts/checks/kopplung.ts` (Quelltext) und `scripts/buendel-pruefen.ts`
+  (gebauter Stand) halten das fest.
+*/
+const DateiAbgleichModal = React.lazy(() => import("./components/DateiAbgleichModal"));
 
 /*
   Seit 0.9.43 werden auch die uebrigen acht Ansichten nachgeladen. Vorher lagen
@@ -182,6 +186,10 @@ export default function App() {
         (Ueberlauf x drei Schriftgroessen, axe, Kontrast x vier Schemata).
       */
       if (tab === "bestand") return tab;
+      // 0.9.91, aus denselben zwei Gruenden: Die Ansicht laeuft damit im vollen
+      // Prueflauf, und ein spaeterer Weg "Datei vom Betriebssystem oeffnen"
+      // (ROADMAP, zurueckgestellt) haette sein Ziel schon.
+      if (tab === "abgleich") return tab;
       if (tab === "time") {
         /*
           Die Manifest-Verknuepfung "Stempeluhr" zeigt hierher. Ein Manifest
@@ -255,6 +263,9 @@ export default function App() {
       */
       void import("./components/SecureBackupModal");
       void import("./components/DeviceSyncModal");
+      // 0.9.91: Wer gekoppelt ist und im Funkloch eine Datei einspielen will,
+      // braucht die Ansicht samt Wortliste auch offline.
+      void import("./components/DateiAbgleichModal");
     };
     const fenster = window as Window & {
       requestIdleCallback?: (r: () => void, o?: { timeout: number }) => number;
@@ -409,6 +420,27 @@ export default function App() {
     mq.addEventListener("change", handler);
     return () => mq.removeEventListener("change", handler);
   }, []);
+
+  /*
+    Desktop-Layout: standardmäßig automatisch anhand der Fensterbreite. Vorher
+    war es fest aus -- am PC blieben dadurch rund zwei Drittel der
+    Bildschirmbreite ungenutzt, bis man die Einstellung fand. Eine
+    ausdrückliche Wahl in den Optionen hat weiterhin Vorrang.
+
+    Seit 0.9.91 steht das Ergebnis zusätzlich als Attribut an der Wurzel -- für
+    das, was AUSSERHALB von React steht und sich danach richten muss. Bislang
+    genau ein Fall: der Update-Hinweis aus `index.html`. Er saß mittig im
+    Fenster und überdeckte in niedrigen Schreibtisch-Fenstern bei großer Schrift
+    Tasten der Seitenleiste (gemessen 2026-11-30); `index.css` rückt ihn anhand
+    dieses Attributs in den Inhaltsbereich. Fehlt das Attribut -- etwa weil die
+    App gar nicht mehr lädt --, bleibt er mittig, und genau dann gibt es auch
+    keine Seitenleiste.
+  */
+  const isDesktop =
+    accessibility.desktopLayout === undefined ? viewportIsWide : accessibility.desktopLayout;
+  useEffect(() => {
+    document.documentElement.setAttribute("data-layout", isDesktop ? "schreibtisch" : "handy");
+  }, [isDesktop]);
 
   // Custom field creator inputs
   const [newFieldName, setNewFieldName] = useState("");
@@ -1480,7 +1512,7 @@ export default function App() {
   // Paket bauen, Paket übernehmen, Live-Verbindung anbinden. Der Hook macht
   // sichtbar, woran dieser Teil hängt -- im Monolithen war das unsichtbar,
   // weil alles im selben Sichtbarkeitsbereich lag.
-  const { buildSyncPayload, handleSyncImport } = useGeraeteSync({
+  const { buildSyncPayload, handleSyncImport, spieleDateiEin } = useGeraeteSync({
     appFields,
     setAppFields,
     history,
@@ -1757,7 +1789,7 @@ export default function App() {
     { id: "form" as const, label: "Report", icon: LayoutGrid, ansage: "RV Report Hauptformular angezeigt", active: activeTab === "form", visible: true },
     { id: "time" as const, label: "Zeit", icon: Clock, ansage: "RV Zeit und Stempeluhr geöffnet", active: activeTab === "time" || activeTab === "carryover", visible: accessibility.enableTimeTracking !== false },
     { id: "history" as const, label: "Archiv", icon: History, ansage: "Archiv geöffnet", active: activeTab === "history", visible: true },
-    { id: "options" as const, label: "Mehr", icon: Settings, ansage: "Weitere Ansichten und Optionen geöffnet", active: activeTab === "options" || activeTab === "help" || activeTab === "backup" || activeTab === "manage" || activeTab === "sync" || activeTab === "changelog" || activeTab === "stats" || activeTab === "bestand" || activeTab === "erklaerung", visible: true },
+    { id: "options" as const, label: "Mehr", icon: Settings, ansage: "Weitere Ansichten und Optionen geöffnet", active: activeTab === "options" || activeTab === "help" || activeTab === "backup" || activeTab === "manage" || activeTab === "sync" || activeTab === "abgleich" || activeTab === "changelog" || activeTab === "stats" || activeTab === "bestand" || activeTab === "erklaerung", visible: true },
   ];
 
   /** Ansicht wechseln aus der Hauptnavigation -- beide Leisten nutzen diesen Weg. */
@@ -1888,12 +1920,8 @@ export default function App() {
     return <div className="flex h-screen w-screen items-center justify-center bg-[var(--bg-color)] text-[var(--text-muted)]">Lade Daten...</div>;
   }
 
-  // Desktop-Layout: standardmäßig automatisch anhand der Fensterbreite.
-  // Vorher war es fest aus -- am PC blieben dadurch rund zwei Drittel der
-  // Bildschirmbreite ungenutzt, bis man die Einstellung fand. Eine
-  // ausdrückliche Wahl in den Optionen hat weiterhin Vorrang.
-  const isDesktop =
-    accessibility.desktopLayout === undefined ? viewportIsWide : accessibility.desktopLayout;
+  // `isDesktop` steht seit 0.9.91 weiter oben, bei der Fensterbreite: Ein Effekt
+  // braucht es, und Effekte dürfen nicht hinter den frühen Rückgaben stehen.
   const shouldUseCompactFields = isCompactView && !(mobileComfortMode && !isDesktop);
 
   return (
@@ -2696,58 +2724,30 @@ export default function App() {
             isOpen={true}
             onClose={() => zurueckZuOptionen("menu-backup")}
             onExport={buildSyncPayload}
-            onImport={(dataStr, strategie) => {
-              /*
-                Das Ergebnis geht an das Fenster zurueck (0.9.72): Es zeigt bei
-                einer abgelehnten Datei den Grund statt "Backup eingespielt".
-                Toast und Ansage bleiben -- wer die App nur hoert, hat sonst
-                keine Rueckmeldung.
-              */
-              const abgelehnt = (grund: string): ImportErgebnis => {
-                triggerToast(grund);
-                announceToAriaAndSpeech(grund, true);
-                return { ok: false, grund };
-              };
-              try {
-                // Gleiche Struktur-Prüfung wie beim Geräte-Sync: Eine
-                // beschädigte Backup-Datei darf die App nicht in den
-                // Fehlerbildschirm schicken. Bleibt hier stehen, weil sie den
-                // konkreten Grund liefert -- handleSyncImport meldet im stillen
-                // Modus nichts.
-                const geprueft = pruefeSyncPaket(JSON.parse(dataStr));
-                if (!geprueft.ok) {
-                  return abgelehnt(`Diese Datei konnte nicht eingespielt werden. ${geprueft.grund}`);
-                }
-                // Seit 0.9.17 über denselben Weg wie der Geräte-Sync, damit
-                // "Zusammenführen" auch hier möglich ist. Vorher rief diese
-                // Stelle direkt ersetzeGesamtstand -- eine per Datei
-                // übertragene Sicherung löschte damit den Stand des Zielgeräts.
-                /*
-                  Was beim Zusammenfuehren wegen Loeschmarken wegfiel, steht in der Meldung
-                  (0.9.87): Wer einen versehentlich geloeschten Monat aus der Sicherung
-                  zurueckholen wollte, bekam "eingespielt" gemeldet -- und der Monat blieb weg.
-                */
-                let hinweis = "";
-                const ok = handleSyncImport(dataStr, strategie, {
-                  silent: true,
-                  meldeVerworfenes: (v) => {
-                    hinweis = beschreibeVerworfenes(v);
-                  },
-                });
-                if (!ok) return abgelehnt("Fehler beim Laden des Backups.");
-                setActiveTab("options");
-                const text =
-                  (strategie === "merge"
-                    ? "Sicherung eingespielt und mit den vorhandenen Daten zusammengeführt."
-                    : "Sicherung eingespielt. Die vorhandenen Daten wurden ersetzt.") + (hinweis ? ` ${hinweis}` : "");
-                triggerToast(text);
-                announceToAriaAndSpeech(text, true);
-                return hinweis ? { ok: true, hinweis } : { ok: true };
-              } catch (e) {
-                return abgelehnt("Fehler beim Laden des Backups.");
-              }
-            }}
+            /*
+              Seit 0.9.17 über denselben Weg wie der Geräte-Sync, damit
+              "Zusammenführen" auch hier möglich ist. Der Ablauf selbst
+              (prüfen, übernehmen, melden) steht seit 0.9.91 in
+              useGeraeteSync -- der Abgleich per Datei braucht ihn ebenso.
+            */
+            onImport={(dataStr, strategie) => spieleDateiEin(dataStr, strategie, "sicherung")}
           />
+          </React.Suspense>
+        </div>
+      )}
+
+      {/* ABGLEICH PER DATEI (0.9.91) -- Begründung im Kopf der Datei dort */}
+      {activeTab === "abgleich" && (
+        <div className="relative">
+          <React.Suspense fallback={<BereichLaedt name="Abgleich per Datei" />}>
+            <DateiAbgleichModal
+              onClose={() => zurueckZuOptionen("menu-abgleich")}
+              onExport={buildSyncPayload}
+              // Nur zusammenführen: Eine Datei, die im Postfach lag, darf hier nichts überschreiben.
+              onImport={(daten) => spieleDateiEin(daten, "merge", "abgleich")}
+              announceToAriaAndSpeech={announceToAriaAndSpeech}
+              setConfirmRequest={setConfirmRequest}
+            />
           </React.Suspense>
         </div>
       )}
@@ -2869,6 +2869,7 @@ export default function App() {
             onOpenSync={() => {
               setActiveTab("sync");
             }}
+            onOpenAbgleich={() => setActiveTab("abgleich")}
             onOpenChangelog={() => {
               setActiveTab("changelog");
             }}

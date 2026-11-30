@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Sparkles, ShieldCheck, Bug, type LucideIcon } from "lucide-react";
+import { Sparkles, ShieldCheck, Bug, FileLock2, type LucideIcon } from "lucide-react";
 import { APP_VERSION } from "../version";
 import AnsichtsKopf from "./AnsichtsKopf";
 
@@ -62,6 +62,33 @@ export function ChangelogModal({ onClose }: ChangelogModalProps) {
       />
 
       <div className="space-y-6">
+        {/* Ausgeschrieben (Regel seit 0.9.40): eine neue Ansicht, eine neue Wahl -- und eine
+            Offenlegung, die man kennen muss, bevor man sie nutzt. */}
+        <Eintrag nr="0.9.91" titel="Abgleich per Datei" symbol={FileLock2}>
+          <li>
+            <strong>Neu unter Optionen → Abgleich per Datei:</strong> Sie koppeln zwei eigene Geräte ein einziges Mal.
+            Danach schicken Sie den Stand als verschlüsselte Datei hin und her – zum Beispiel per E-Mail an sich
+            selbst. Die Geräte müssen dafür weder im selben WLAN noch gleichzeitig eingeschaltet sein. Das andere Gerät
+            führt den Stand mit seinen eigenen Daten zusammen; überschrieben wird nichts.
+          </li>
+          <li>
+            <strong>So koppeln Sie:</strong> Am ersten Gerät „Neue Wortfolge erzeugen“ – die App zeigt sechs Wörter.
+            Am zweiten Gerät geben Sie dieselben sechs Wörter ein. Danach zeigen beide dieselbe vierstellige Kennung.
+            Die Wortfolge wird nirgends gespeichert. Geben Sie sie nicht auf demselben Weg weiter wie später die
+            Dateien.
+          </li>
+          <li>
+            <strong>Das sollten Sie wissen:</strong> Die Datei ist keine Datensicherung – öffnen kann sie nur ein
+            gekoppeltes Gerät. Im Postfach oder Cloud-Ordner bleibt eine verschlüsselte Kopie liegen; der Anbieter
+            sieht Dateiname, Größe und Zeitpunkt, den Inhalt nicht. Geräte-Sync und Datensicherung bleiben, wie sie
+            sind.
+          </li>
+          <li>
+            Behoben: Am PC verdeckte der Hinweis auf eine neue Fassung in niedrigen Fenstern mit großer Schrift einen
+            Teil der Seitenleiste.
+          </li>
+        </Eintrag>
+
         {/* Eine Zeile je Kategorie (Regel seit 0.9.40): nichts, was man neu tun oder wissen muss. */}
         <Eintrag nr="0.9.90" titel="Fehlerbehebungen" symbol={Bug}>
           <li>
@@ -152,14 +179,6 @@ export function ChangelogModal({ onClose }: ChangelogModalProps) {
           <li>
             Der Monatsabschluss ist technisch aufgeräumt und zusätzlich abgesichert. Die Rückfrage, der Rücksprung
             und das Archiv verhalten sich unverändert.
-          </li>
-        </Eintrag>
-
-        {/* Eine Zeile: Wartung, nichts Neues zu tun oder zu wissen (Regel seit 0.9.40). */}
-        <Eintrag nr="0.9.81" titel="Wartung" symbol={ShieldCheck}>
-          <li>
-            Das Laden eines Monats beim Wechsel ist technisch aufgeräumt und zusätzlich abgesichert. Aussehen und
-            Bedienung bleiben gleich.
           </li>
         </Eintrag>
 

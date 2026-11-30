@@ -136,6 +136,7 @@ export type AppTab =
   | "carryover"
   | "bestand"
   | "sync"
+  | "abgleich"
   | "changelog"
   | "erklaerung";
 

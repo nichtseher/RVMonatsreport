@@ -627,6 +627,14 @@ pruefe("Einzahl und Mehrzahl, beides zusammen, und nichts ergibt keinen Text", (
   gleich(nurSchichten.includes("Monat"), false, nurSchichten);
 });
 
+pruefe("wo es kein „ersetzen“ gibt (Abgleich per Datei), rät der Satz nicht dazu", () => {
+  const ohne = beschreibeVerworfenes({ monate: 1, schichten: 2 }, false);
+  gleich(ohne.includes("1 Monat und 2 Schichten."), true, ohne);
+  gleich(ohne.includes("ersetzen"), false, "der Satz verweist auf eine Wahl, die es dort nicht gibt");
+  gleich(ohne.includes("Datensicherung"), true, "der Weg zurück fehlt");
+  gleich(beschreibeVerworfenes({ monate: 0, schichten: 0 }, false), "");
+});
+
 pruefe("der laufende Monat der Quelle zählt nur, wenn er etwas enthält", () => {
   const mitInhalt = { appFields: felder, history: {}, reportData: lauf({ month: "2026-09", values: { vf_schule: 2 } }) };
   const leer = { appFields: felder, history: {}, reportData: lauf({ month: "2026-09" }) };

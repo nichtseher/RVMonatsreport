@@ -28,6 +28,10 @@ const ANSICHTEN = [
   // vergessen wäre der Fehler aus 0.9.25 ("Das Archiv war geprüft, aber
   // immer leer").
   { name: "Bestand", tab: "bestand" },
+  // 0.9.91: der Zustand „noch nicht gekoppelt" -- so sieht die Ansicht aus, bis
+  // jemand koppelt. Wortfolge, gekoppelt und die Fehlermeldungen stehen weiter
+  // unten in ABGLEICH_ZUSTAENDE.
+  { name: "Abgleich", tab: "abgleich" },
   { name: "Analyse", tab: "stats" },
   { name: "Archiv", tab: "history" },
   { name: "Optionen", tab: "options" },
@@ -560,6 +564,19 @@ const EINSTIEGE = [
     start: "options",
     einstieg: /Datensicherung/,
     ueberschrift: /Datensicherung/,
+  },
+  {
+    /*
+      Abgleich per Datei (0.9.91). Die Ansicht ist auch über `?tab=abgleich`
+      erreichbar und läuft damit in ANSICHTEN -- dieser Eintrag prüft den
+      Klickweg über „Mehr", den ein Nutzer tatsächlich geht. Einstieg und
+      Überschrift heißen gleich; ungefährlich aus demselben Grund wie bei der
+      Erklärung zur Barrierefreiheit unten (Taste gegen Überschrift).
+    */
+    name: "Abgleich per Datei",
+    start: "options",
+    einstieg: /Abgleich per Datei/,
+    ueberschrift: /^Abgleich per Datei$/,
   },
   {
     name: "Hilfe",
@@ -1608,10 +1625,12 @@ async function zeigeUpdateHinweis(page: Page, art: string, tage: number) {
  * der Seitenleiste zählen die Tasten. Und `gemessen` muss größer null sein --
  * eine Prüfung, die kein Ziel findet, soll rot werden statt grün.
  *
- * OFFEN (gemessen 2026-11-30, unverändert seit vor 0.9.84, behoben wird es mit
- * 0.9.91): In niedrigen Schreibtisch-Fenstern überdeckt der Hinweis bei großer
- * Schrift das rechte Ende von Tasten der Seitenleiste -- 1024 × 700 ab „Groß",
- * 1280 × 600 bei „Extra groß". Diese Fenstergrößen prüft hier noch nichts.
+ * BEHOBEN mit 0.9.91 (gemessen 2026-11-30, bestand seit vor 0.9.84): In
+ * niedrigen Schreibtisch-Fenstern überdeckte der Hinweis bei großer Schrift das
+ * rechte Ende von Tasten der Seitenleiste -- 1024 × 700 ab „Groß", 1280 × 600
+ * bei „Extra groß". Diese Fenstergrößen laufen jetzt unten mit („Update-Hinweis
+ * im Schreibtisch-Fenster"); die Prüfung ist zuerst gegen den alten Stand
+ * gelaufen und hat genau diese Fälle gemeldet.
  */
 async function verdecktNavigation(page: Page) {
   return page.evaluate(() => {
@@ -1661,6 +1680,65 @@ test.describe("Update-Hinweis", () => {
           `Update-Hinweis (${stufe.beschreibung}) / ${groesse}: verdeckt die Hauptnavigation`,
         ).toBeNull();
       }
+    });
+  }
+
+  /*
+    Niedrige Schreibtisch-Fenster (0.9.91).
+
+    Gemessen am 2026-11-30, unverändert seit vor 0.9.84: Der Hinweis saß mittig
+    im FENSTER, nicht mittig im Inhaltsbereich, und die Seitenleiste wächst mit
+    der Schrift. Bei 1280 × 900 -- der einzigen Schreibtisch-Größe dieses
+    Prüfnetzes -- reichte der Abstand; in einem niedrigeren Fenster überdeckte
+    der Hinweis das rechte Ende von Tasten der Seitenleiste:
+
+      1024 × 700  Groß        fällig, Zwang   „Mehr"
+      1024 × 700  Extra groß  alle Stufen     „Archiv", „Mehr"
+      1280 × 600  Extra groß  fällig, Zwang   „Report", „Zeit", „Archiv"
+
+    Diese Prüfung ist zuerst gegen den alten Stand gelaufen und hat genau diese
+    Zeilen gemeldet (DEVLOG 0.9.91), bevor die Abhilfe kam: Im
+    Schreibtisch-Layout richtet sich der Hinweis am Inhaltsbereich aus.
+
+    Alle Befunde werden gesammelt statt beim ersten abzubrechen -- die Tabelle
+    oben soll sich aus einem Lauf ablesen lassen.
+  */
+  for (const fenster of [
+    { breite: 1024, hoehe: 700 },
+    { breite: 1280, hoehe: 600 },
+  ] as const) {
+    test(`Update-Hinweis im Schreibtisch-Fenster ${fenster.breite} × ${fenster.hoehe}`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "schreibtisch", "Die Seitenleiste gibt es nur im Schreibtisch-Layout");
+      await page.setViewportSize({ width: fenster.breite, height: fenster.hoehe });
+      await oeffne(page, "form");
+
+      const verdeckt: string[] = [];
+      for (const groesse of SCHRIFTGROESSEN) {
+        await setzeSchriftgroesse(page, groesse);
+        await warteAufRuhigesLayout(page);
+        for (const stufe of UPDATE_STUFEN) {
+          await zeigeUpdateHinweis(page, stufe.art, stufe.tage);
+          const navigation = await verdecktNavigation(page);
+          expect(
+            navigation.gemessen,
+            `${groesse} / ${stufe.art}: keine sichtbare Hauptnavigation gefunden – die Prüfung misst nichts`,
+          ).toBeGreaterThan(0);
+          if (navigation.befund) verdeckt.push(`${groesse} / ${stufe.art}: ${navigation.befund}`);
+
+          // Der Hinweis selbst muss ganz im Fenster stehen -- sonst wäre „nicht über
+          // der Seitenleiste" auch dadurch erfüllt, dass er rechts hinausragt.
+          const lage = await page.evaluate(() => {
+            const h = document.getElementById("sw-update-toast")?.getBoundingClientRect();
+            return h ? { links: h.left, rechts: h.right, fenster: window.innerWidth } : null;
+          });
+          expect(lage, `${groesse} / ${stufe.art}: kein Hinweis im Dokument`).not.toBeNull();
+          expect(lage!.links, `${groesse} / ${stufe.art}: der Hinweis ragt links aus dem Fenster`).toBeGreaterThanOrEqual(0);
+          expect(lage!.rechts, `${groesse} / ${stufe.art}: der Hinweis ragt rechts aus dem Fenster`).toBeLessThanOrEqual(
+            lage!.fenster,
+          );
+        }
+      }
+      expect(verdeckt, `Fenster ${fenster.breite} × ${fenster.hoehe}: der Hinweis verdeckt Tasten der Seitenleiste`).toEqual([]);
     });
   }
 
@@ -3225,6 +3303,23 @@ const RUECKFRAGEN = [
       await p.getByRole("button", { name: /Alle Daten von diesem Gerät löschen/ }).first().click();
     },
   },
+  {
+    /*
+      Die sechzehnte (0.9.91): die Kopplung für den Abgleich per Datei auf
+      diesem Gerät aufheben. Sie vernichtet keine Berichtsdaten, aber danach
+      lässt sich keine Datei mehr öffnen, die schon unterwegs ist -- und das
+      andere Gerät erfährt davon nichts. Beides steht im Text der Rückfrage.
+
+      Der Weg dorthin führt über eine echte Kopplung (Wortfolge erzeugen,
+      ausblenden): Die Taste gibt es nur im gekoppelten Zustand.
+    */
+    name: "Rückfrage: Kopplung aufheben",
+    ausloeser: /Kopplung aufheben/,
+    oeffne: async (p: Page) => {
+      await oeffneAbgleichGekoppelt(p);
+      await p.getByRole("button", { name: /Kopplung aufheben/ }).first().click();
+    },
+  },
 ] as const;
 
 /**
@@ -4458,6 +4553,139 @@ test.describe("Meine Demogeräte mit Einträgen", () => {
     expect(verstoesse, `Bestand: ${verstoesse.join(" | ")}`).toEqual([]);
   });
 });
+
+/**
+ * Die Zustände von „Abgleich per Datei" (0.9.91).
+ *
+ * `?tab=abgleich` und der Einstieg über „Mehr" erreichen genau einen Zustand:
+ * „noch nicht gekoppelt". Alles, wofür die Ansicht gebaut ist, liegt dahinter
+ * -- die sichtbare Wortfolge, der gekoppelte Zustand mit seinen drei Tasten,
+ * der Fehler am Eingabefeld, die Meldung nach einer abgelehnten Datei. Das ist
+ * die Fehlerklasse, die dieses Prüfnetz achtmal zu spät gefunden hat (Zustand
+ * UNTER der Ansicht); hier steht die Liste deshalb von Anfang an.
+ *
+ * Gekoppelt wird über die Oberfläche, nicht über einen gestellten Eintrag in
+ * IndexedDB: Der Weg selbst (Schlüsselableitung, Speichern, Fokuswechsel) soll
+ * mitlaufen. In WebKit dauert die Ableitung rund anderthalb Sekunden -- daher
+ * die großzügige Wartezeit auf die Überschrift.
+ *
+ * Die Geometrie läuft hier auch in WebKit, anders als bei den älteren
+ * Zustandsblöcken: Die Ansicht ist neu, und WebKit ist die Engine der Geräte,
+ * auf denen sie benutzt wird.
+ */
+async function oeffneAbgleich(page: Page) {
+  await oeffne(page, "abgleich");
+  await page.getByRole("heading", { name: /^Abgleich per Datei$/ }).first().waitFor({ timeout: 15_000 });
+  // Erst wenn die Kopplung gelesen ist, steht der Zustand -- vorher misst man „wird gelesen".
+  await page.getByRole("heading", { name: /noch nicht gekoppelt/ }).waitFor({ timeout: 15_000 });
+  await page.waitForTimeout(250);
+}
+
+async function oeffneAbgleichWortfolge(page: Page) {
+  await oeffneAbgleich(page);
+  await page.getByRole("button", { name: "Neue Wortfolge erzeugen" }).click();
+  await page.getByRole("heading", { name: /Wortfolge für Ihr anderes Gerät/ }).waitFor({ timeout: 30_000 });
+  await page.waitForTimeout(250);
+  await warteAufEinblendAnimation(page);
+}
+
+async function oeffneAbgleichGekoppelt(page: Page) {
+  await oeffneAbgleichWortfolge(page);
+  await page.getByRole("button", { name: /Fertig, Wortfolge ausblenden/ }).click();
+  await page.getByRole("heading", { name: /Dieses Gerät ist gekoppelt/ }).waitFor({ timeout: 15_000 });
+  await page.waitForTimeout(250);
+  await warteAufEinblendAnimation(page);
+}
+
+const ABGLEICH_ZUSTAENDE = [
+  {
+    name: "Abgleich: Fehler an der Wortfolge",
+    oeffne: async (p: Page) => {
+      await oeffneAbgleich(p);
+      await p.getByLabel("Wortfolge des anderen Geräts").fill("apfel birne dahc eimer feder gabel");
+      await p.getByRole("button", { name: "Koppeln" }).click();
+      await p.locator("#abgleich-wortfolge-fehler").waitFor({ state: "visible", timeout: 10_000 });
+    },
+  },
+  { name: "Abgleich: Wortfolge sichtbar", oeffne: oeffneAbgleichWortfolge },
+  { name: "Abgleich: gekoppelt", oeffne: oeffneAbgleichGekoppelt },
+  {
+    name: "Abgleich: gekoppelt, Datei abgelehnt",
+    oeffne: async (p: Page) => {
+      await oeffneAbgleichGekoppelt(p);
+      await p.setInputFiles('input[type="file"]', {
+        name: "fremd.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("Hallo Welt"),
+      });
+      await p.getByText(/keine Abgleich-Datei von RV Mobil/).first().waitFor({ state: "visible", timeout: 10_000 });
+      await warteAufEinblendAnimation(p);
+    },
+  },
+] as const;
+
+test.describe("Zustände von Abgleich per Datei", () => {
+  for (const zustand of ABGLEICH_ZUSTAENDE) {
+    for (const groesse of ["normal", "extra-large"] as const) {
+      test(`${zustand.name} bei ${groesse}`, async ({ page }) => {
+        await zustand.oeffne(page);
+        await setzeSchriftgroesse(page, groesse);
+        await warteAufRuhigesLayout(page);
+        await pruefeGeometrie(page, `${zustand.name} / ${groesse}`);
+      });
+    }
+
+    test(`${zustand.name}: kein Name ersetzt die Beschriftung`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "handy", "Namen haengen nicht am Geraeteprofil");
+      await zustand.oeffne(page);
+      const verstoesse = await findeNamensverstoesse(page);
+      expect(verstoesse, `${zustand.name}: ${verstoesse.join(" | ")}`).toEqual([]);
+    });
+
+    test(`${zustand.name} ohne schwere Verstöße`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name === "handy-webkit", "axe wertet DOM und CSS aus, nicht die Engine");
+      await zustand.oeffne(page);
+      const ergebnis = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      const befunde = ergebnis.violations
+        .filter((v) => v.impact === "critical" || v.impact === "serious")
+        .flatMap((v) => v.nodes.map((n) => `${v.id} @ ${n.target.join(" ")} — ${n.failureSummary?.replace(/\s+/g, " ").trim()}`));
+      expect(befunde, `${zustand.name}`).toEqual([]);
+    });
+
+    /*
+      Kontrast in den drei übrigen Farbschemata. „Kontrast in allen
+      Farbschemata" oben läuft über ANSICHTEN und sieht von dieser Ansicht nur
+      den ungekoppelten Zustand -- die rote Fehlerzeile am Feld, der grüne und
+      der rote Meldungskasten und die Tasten des gekoppelten Zustands kämen
+      dort nie vor. Hier steht kein Dialog im Weg, axe kann also rechnen.
+    */
+    for (const schema of FARBSCHEMATA) {
+      test(`${zustand.name}: Kontrast im Schema „${schema.name}"`, async ({ page }, testInfo) => {
+        test.skip(testInfo.project.name !== "handy", "Kontrast folgt den CSS-Werten, nicht dem Profil");
+        await page.addInitScript((s) => {
+          localStorage.setItem("aussendienst_pwa_a11y", JSON.stringify({ theme: s }));
+        }, schema.id);
+        await zustand.oeffne(page);
+        expect(
+          await page.evaluate(() => document.documentElement.getAttribute("data-theme")),
+          `Schema ${schema.id} wurde nicht angewandt`,
+        ).toBe(schema.id);
+        await warteAufRuhigesLayout(page);
+
+        const ergebnis = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+        const betrachtet = ergebnis.passes.length + ergebnis.violations.length + ergebnis.incomplete.length;
+        expect(betrachtet, `axe hat color-contrast in „${schema.name}" nicht ausgeführt`).toBeGreaterThan(0);
+        const befunde = ergebnis.violations.flatMap((v) =>
+          v.nodes.map((n) => `${n.target.join(" ")} — ${n.failureSummary?.replace(/\s+/g, " ").trim()}`),
+        );
+        expect(befunde, `${zustand.name} / ${schema.name}`).toEqual([]);
+      });
+    }
+  }
+});
+
 const ZUSTAENDE_MIT_SCHRIFT: Array<{ name: string; oeffne: (p: Page) => Promise<void> }> = [
   ...ZEIT_FORMULARE.map((f) => ({ name: f.name, oeffne: f.oeffne })),
   ...FORMULAR_ZUSTAENDE.map((z) => ({ name: z.name, oeffne: z.oeffne })),
@@ -4490,6 +4718,8 @@ const ZUSTAENDE_MIT_SCHRIFT: Array<{ name: string; oeffne: (p: Page) => Promise<
   })),
   { name: "Zeit: Schicht-Protokoll", oeffne: (p: Page) => oeffneZeitMitSchichten(p) },
   { name: "Bestand mit Einträgen", oeffne: (p: Page) => oeffneBestandMitInhalt(p) },
+  // 0.9.91: Wortfolge, gekoppelt, Fehler am Feld, abgelehnte Datei.
+  ...ABGLEICH_ZUSTAENDE.map((z) => ({ name: z.name, oeffne: z.oeffne })),
   /*
     Die Rückfragen gehören hierher, weil ihr Text der längste im engsten
     Kasten ist: `max-w-md` neben einem 44-px-Symbol, dazu deutsche

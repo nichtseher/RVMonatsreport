@@ -128,6 +128,12 @@ Die Anwendung arbeitet **ohne Server**. Alle Berichtsdaten bleiben im Browser
 des Geräts; es gibt keine Nutzerkonten, keine Cloud, keine externen Schriften
 oder Analysedienste. Der Geräteabgleich läuft direkt zwischen zwei Geräten.
 
+**Ergänzt am 2026-11-30 (0.9.91):** Beim **Abgleich per Datei** verschickt der
+Nutzer selbst eine verschlüsselte Datei über einen Weg seiner Wahl (E-Mail,
+Cloud-Ordner). Der Dienst, den er dafür wählt, sieht Dateiname, Größe und
+Zeitpunkt, den Inhalt nicht. Die App selbst spricht dabei weiterhin mit
+keinem Server.
+
 Das steht hier, weil es die Wahlfreiheit betrifft: Wer ein Hilfsmittel nutzt,
 soll dafür nicht mehr Daten preisgeben müssen als andere.
 
@@ -176,6 +182,7 @@ Grundlage dafür bei einem betrieblichen Arbeitsmittel fehlt.
 |---|---|
 | Screenreader-Durchlauf auf aktueller Fassung (NVDA, VoiceOver) | nicht dokumentiert; letzter dokumentierter Durchlauf auf 0.9.22, spätere laut Projektinhaber erfolgreich (2026-10-11), ohne Fassung und Software |
 | Geräteabgleich mit Screenreader durchgespielt | seit dem Umbau in 0.9.17 nie bestätigt |
+| Abgleich per Datei (neu in 0.9.91) mit Screenreader durchgespielt | nicht geprüft. Automatisch gemessen sind Tastatur, Fokusführung, Ansagen, Trefferflächen, Umbruch und Kontrast in allen vier Farbschemata; wie NVDA und VoiceOver die Wortfolge lesen und wie Teilen-Menü und Dateiauswahl am Telefon bedienbar sind, steht in [GERAETETEST.md](GERAETETEST.md) |
 | Gerätetest auf echten Geräten, einzeln belegt | offen; Liste in [GERAETETEST.md](GERAETETEST.md) |
 | TalkBack / Android | ungeprüft, mangels Geräten in der Zielgruppe |
 | 1.3.2, 1.3.3 (Reihenfolge, sensorische Eigenschaften) | nicht erhoben |

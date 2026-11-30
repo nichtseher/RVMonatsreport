@@ -94,6 +94,12 @@ const ERWARTET: Record<string, number> = {
   // in 14 Zuständen (7 × Handy und Schreibtisch) ist vorher und nachher
   // zeichenidentisch; die Zustände stehen weiter in ZEIT_FORMULARE.
   "ClockInWidget.tsx": 7,
+  // 0.9.91: Abgleich per Datei. Kopplung (gelesen / keine / vorhanden), sichtbare
+  // Wortfolge, Eingabefeld, Fehler am Feld, „beschäftigt" (sperrt die Tasten wie in
+  // der Datensicherung) und die Meldung. Die Zustände, die daran hängen, stehen
+  // in ABGLEICH_ZUSTAENDE (tests/oberflaeche.spec.ts) und laufen auch mit breiter
+  // Schrift; die Rückfrage „Kopplung aufheben" steht in RUECKFRAGEN.
+  "DateiAbgleichModal.tsx": 6,
   "DeviceSyncModal.tsx": 16,
   "HelpModal.tsx": 1,
   "HistoryModal.tsx": 2,
@@ -151,7 +157,7 @@ pruefe("kein unbemerkt hinzugekommener Zustandsschalter", () => {
       `    1. Zeichnet der neue Zustand etwas, das ein Nutzer bedient?\n` +
       `       Dann in tests/oberflaeche.spec.ts aufnehmen -- je nach Ort in\n` +
       `       EINSTIEGE, ZEIT_FORMULARE, SYNC_ZUSTAENDE, ARCHIV_ZUSTAENDE,\n` +
-      `       FORMULAR_ZUSTAENDE oder EINSTIEG_SCHRITTE -- UND in\n` +
+      `       FORMULAR_ZUSTAENDE, ABGLEICH_ZUSTAENDE oder EINSTIEG_SCHRITTE -- UND in\n` +
       `       ZUSTAENDE_MIT_SCHRIFT am Dateiende.\n` +
       `    2. Zeichnet er nichts (reiner Eingabepuffer, Ladeflagge)?\n` +
       `       Dann hier die Zahl heraufsetzen und dazuschreiben, warum.\n` +
