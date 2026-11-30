@@ -102,7 +102,7 @@ jobs:
       # nur aus dem Log erraten. Nur im Fehlerfall, 14 Tage.
       - name: Fehlerberichte der Pruefung sichern
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-fehlerberichte
           path: test-results/
