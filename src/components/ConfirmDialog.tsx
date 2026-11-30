@@ -258,7 +258,7 @@ export default function ConfirmDialog({ request, onClose, announce }: ConfirmDia
                      --danger-solid-text existiert genau dafür und ist an jeder
                      anderen Stelle auch benutzt. */
                   ? "bg-[var(--danger-solid)] text-[var(--danger-solid-text)] hover:brightness-110"
-                  : "bg-[var(--primary)] text-[var(--primary-text)] hover:opacity-90"
+                  : "bg-[var(--primary)] text-[var(--primary-text)] hover:bg-[var(--accent-hover)]"
               }`}
             >
               {request.confirmLabel}

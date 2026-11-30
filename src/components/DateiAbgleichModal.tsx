@@ -38,7 +38,7 @@ type Meldung = { art: "erfolg" | "fehler" | "hinweis"; text: string };
 
 const TASTE =
   "min-h-[44px] py-3 px-4 rounded-[var(--rv-radius-md)] font-black flex items-center justify-center gap-2 cursor-pointer transition-all focus-visible:ring-4 aria-disabled:opacity-60 aria-disabled:cursor-wait [overflow-wrap:anywhere]";
-const TASTE_HAUPT = `${TASTE} bg-[var(--primary)] text-[var(--primary-text)] hover:opacity-90`;
+const TASTE_HAUPT = `${TASTE} bg-[var(--primary)] text-[var(--primary-text)] hover:bg-[var(--accent-hover)]`;
 const TASTE_NEBEN = `${TASTE} border border-[var(--border-color)] bg-[var(--bg-color)] text-[var(--text-color)] hover:bg-[var(--hover-bg)] hover:text-[var(--hover-text)]`;
 
 /**

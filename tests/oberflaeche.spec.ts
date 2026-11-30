@@ -803,6 +803,73 @@ test.describe("Ansichten hinter den Einstiegen", () => {
 });
 
 /**
+ * Der Zustand unter dem Mauszeiger — hergestellt, nicht dem Zufall überlassen.
+ *
+ * Warum es das gibt: Der erste Deploy von 0.9.91 (2026-11-30) ist an genau
+ * einer Prüfung gescheitert, und nur auf dem Läufer: „Abgleich per Datei ohne
+ * schwere Verstöße" meldete 4,46:1 an der Haupttaste. Die Taste trug
+ * `hover:opacity-90`; nach dem Klick auf die Menüzeile blieb der Zeiger
+ * stehen, wo die Zeile gewesen war, und mit der breiteren Schrift des Läufers
+ * lag dort in der neuen Ansicht diese Taste. Hier, mit „Segoe UI", lag dort
+ * etwas anderes — der volle Lauf war grün.
+ *
+ * Der Befund war echt: Eine gefüllte Taste, die unter dem Zeiger
+ * durchscheinend wird, verliert Kontrast. Dasselbe Muster stand an dreizehn
+ * Stellen, und kein Lauf hatte es je gemeldet — das Tor misst den Zustand
+ * unter dem Zeiger nur dort, wo der Zeiger zufällig ruht. Diese Prüfung setzt
+ * ihn mit Absicht auf zwei Haupttasten: die, an der es aufgefallen ist, und
+ * die folgenreichste des Formulars („Monat abschließen"). Beide schlugen am
+ * alten Stand fehl, mit denselben Zahlen wie auf dem Läufer.
+ *
+ * Was sie NICHT leistet: Sie ist eine Stichprobe von zwei Tasten in einem
+ * Schema. Die Rechnung für alle vier Schemata und das Verbot des Musters
+ * stehen in `scripts/checks/zeigerzustand.ts`. Und axe rechnet CSS-Filter
+ * nicht mit — `hover:brightness-110` sieht es nie.
+ */
+const ZEIGER_TASTEN = [
+  { name: "Abgleich per Datei: „Neue Wortfolge erzeugen“", tab: "abgleich", taste: /Neue Wortfolge erzeugen/, text: "Neue Wortfolge erzeugen" },
+  // Nicht „Bericht an VL senden": Die trägt ein anderes Muster (`hover:brightness-110`) und bestand
+  // diese Prüfung schon am alten Stand -- als Nachweis wäre sie wertlos gewesen.
+  { name: "Formular: „Monat abschließen & neu starten“", tab: "form", taste: /Monat abschließen und neu starten/, text: "Monat abschließen" },
+] as const;
+
+test.describe("Zustand unter dem Mauszeiger", () => {
+  for (const eintrag of ZEIGER_TASTEN) {
+    test(`${eintrag.name} bleibt unter dem Zeiger lesbar`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "schreibtisch", "Einen Mauszeiger gibt es nur am Schreibtisch");
+      await oeffne(page, eintrag.tab);
+      const taste = page.getByRole("button", { name: eintrag.taste }).first();
+      await taste.scrollIntoViewIfNeeded();
+      await taste.hover();
+      // Die Tasten blenden ihren Zustand ein (`transition-all`). Gemessen wird der Endzustand; nur auf
+      // Übergänge warten, nicht auf endlos laufende Animationen (deren `finished` löst nie auf).
+      await page.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a instanceof CSSTransition)
+            .map((a) => a.finished.catch(() => {})),
+        ),
+      );
+      expect(await taste.evaluate((el) => el.matches(":hover")), "der Zeiger steht nicht auf der Taste").toBe(true);
+
+      const ergebnis = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+
+      // Eine Prüfung, die die Taste gar nicht bewertet hat, wäre grün aus dem falschen Grund.
+      const bewertet = [...ergebnis.passes, ...ergebnis.violations]
+        .flatMap((r) => r.nodes)
+        .some((n) => n.html.includes(eintrag.text));
+      expect(bewertet, `${eintrag.name}: axe hat die Beschriftung der Taste nicht bewertet`).toBe(true);
+
+      const befunde = ergebnis.violations.flatMap((v) =>
+        v.nodes.map((n) => `${v.id} @ ${n.target.join(" ")} — ${n.failureSummary?.replace(/\s+/g, " ").trim()}`),
+      );
+      expect(befunde, eintrag.name).toEqual([]);
+    });
+  }
+});
+
+/**
  * Der Tabulator-Durchlauf.
  *
  * Warum es das gibt: **2.4.3 Fokus-Reihenfolge und 2.1.1 Tastatur waren bis

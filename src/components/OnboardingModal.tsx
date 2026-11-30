@@ -441,7 +441,7 @@ export default function OnboardingModal({
               <button
                 type="button"
                 onClick={() => goTo(step + 1)}
-                className="flex-1 min-h-[48px] px-4 rounded-[var(--rv-radius-md)] font-black bg-[var(--primary)] text-[var(--primary-text)] hover:opacity-90 transition-all cursor-pointer flex items-center justify-center gap-2"
+                className="flex-1 min-h-[48px] px-4 rounded-[var(--rv-radius-md)] font-black bg-[var(--primary)] text-[var(--primary-text)] hover:bg-[var(--accent-hover)] transition-all cursor-pointer flex items-center justify-center gap-2"
               >
                 Weiter
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -450,7 +450,7 @@ export default function OnboardingModal({
               <button
                 type="button"
                 onClick={onFinish}
-                className="flex-1 min-h-[48px] px-4 rounded-[var(--rv-radius-md)] font-black bg-[var(--accent)] text-[var(--accent-text)] hover:opacity-90 transition-all cursor-pointer flex items-center justify-center gap-2"
+                className="flex-1 min-h-[48px] px-4 rounded-[var(--rv-radius-md)] font-black bg-[var(--accent)] text-[var(--accent-text)] hover:bg-[var(--accent-hover)] transition-all cursor-pointer flex items-center justify-center gap-2"
               >
                 <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
                 Los geht's

@@ -948,7 +948,7 @@ export default function DeviceSyncModal({
       <button
         onClick={() => void submitPastedCode()}
         disabled={!pasteValue.trim()}
-        className="mt-2 w-full py-2.5 px-4 min-h-[44px] rounded-[var(--rv-radius-sm)] font-bold bg-[var(--primary)] text-[var(--primary-text)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex justify-center items-center gap-2 cursor-pointer text-sm"
+        className="mt-2 w-full py-2.5 px-4 min-h-[44px] rounded-[var(--rv-radius-sm)] font-bold bg-[var(--primary)] text-[var(--primary-text)] hover:bg-[var(--accent-hover)] disabled:opacity-40 disabled:cursor-not-allowed transition-all flex justify-center items-center gap-2 cursor-pointer text-sm"
       >
         <ClipboardPaste className="w-4 h-4" aria-hidden="true" />
         Code übernehmen
@@ -1230,7 +1230,7 @@ export default function DeviceSyncModal({
 
               <button
                 onClick={() => applyImport("merge")}
-                className="w-full py-3.5 px-4 rounded-[var(--rv-radius-md)] font-bold bg-[var(--primary)] text-[var(--primary-text)] hover:opacity-90 transition-all flex justify-center items-center gap-2 cursor-pointer"
+                className="w-full py-3.5 px-4 rounded-[var(--rv-radius-md)] font-bold bg-[var(--primary)] text-[var(--primary-text)] hover:bg-[var(--accent-hover)] transition-all flex justify-center items-center gap-2 cursor-pointer"
               >
                 <GitMerge className="w-5 h-5" aria-hidden="true" />
                 Zusammenführen (empfohlen)
@@ -1275,7 +1275,7 @@ export default function DeviceSyncModal({
                     <div className="space-y-3 mt-4">
                       <button
                         onClick={startScanAnswer}
-                        className="w-full py-3.5 px-4 rounded-[var(--rv-radius-md)] font-bold bg-[var(--primary)] text-[var(--primary-text)] hover:opacity-90 transition-all flex justify-center items-center gap-2 cursor-pointer"
+                        className="w-full py-3.5 px-4 rounded-[var(--rv-radius-md)] font-bold bg-[var(--primary)] text-[var(--primary-text)] hover:bg-[var(--accent-hover)] transition-all flex justify-center items-center gap-2 cursor-pointer"
                       >
                         <Camera className="w-5 h-5" aria-hidden="true" />
                         Antwort-Code empfangen (Schritt 2)

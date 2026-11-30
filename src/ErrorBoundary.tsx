@@ -128,7 +128,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
               <button
                 onClick={this.handleSoftReset}
-                className="w-full flex items-center justify-center gap-2 bg-[var(--primary)] text-[var(--primary-text)] font-bold py-3.5 px-4 rounded-[var(--rv-radius-md)] hover:opacity-90 transition-all active:scale-95 text-sm"
+                className="w-full flex items-center justify-center gap-2 bg-[var(--primary)] text-[var(--primary-text)] font-bold py-3.5 px-4 rounded-[var(--rv-radius-md)] hover:bg-[var(--accent-hover)] transition-all active:scale-95 text-sm"
               >
                 <RefreshCw className="w-4 h-4" />
                 <span>App neu laden</span>

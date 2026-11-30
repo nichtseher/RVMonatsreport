@@ -12,10 +12,85 @@ nicht die Beweggründe dahinter.
 
 ## 2026-11-30 — v0.9.91: Abgleich per Datei; der Update-Hinweis verdeckt die Seitenleiste nicht mehr
 
-> **STAND AM SITZUNGSENDE: 0.9.91 ist NICHT veröffentlicht.** Die Fassung liegt als lokaler Commit auf `main`,
-> `origin/main` und die Produktion stehen auf `b3baf2d` (0.9.90). **Der Push erfolgt nur auf Wort des
-> Projektinhabers** (seine Entscheidung vom 2026-11-30). Wer diese Zeile in einer späteren Sitzung liest und
-> `git rev-list --count origin/main..main` größer null findet: Das ist dieser Stand, kein vergessener.
+> **STAND: Der erste Deploy von 0.9.91 ist ROT geworden (2026-11-30, 15:00Z); live blieb 0.9.90.** Ursache und
+> Behebung stehen im Abschnitt direkt hierunter. Ob der zweite Deploy — der mit dieser Behebung — grün war, steht
+> im nächsten Eintrag. **Steht dort nichts, ist es nicht geprüft:** den Lauf über seine Nummer abfragen, die Marke
+> `0.9.91` im ausgelieferten Bündel suchen, und die Meldung #14 erst danach schließen.
+
+### Nachtrag vom selben Tag: Der erste Deploy war rot — eine Taste unter dem Mauszeiger
+
+Auf das Wort des Projektinhabers („mach die empfohlenen Schritte"; der erste davon: 0.9.91 pushen) ging `529bfcf`
+um 14:23Z nach `main`. `lint` und `check` (509) waren unmittelbar davor noch einmal grün gelaufen.
+
+- **Lauf `46438374457`** („Deploy PWA to GitHub Pages", `event: push`): `completed` / **`failure`**, 14:23:15Z →
+  15:00:38Z. **937 bestanden, 1 fehlgeschlagen**, 913 übersprungen (36,2 min). Bauen und Veröffentlichen wurden
+  übersprungen; ausgeliefert wird weiter `assets/index-XCMraK39.js` (0.9.90) — nachgemessen.
+- **Die Meldung kam von selbst:** Issue #14 „Deploy fehlgeschlagen", 15:00:34Z, mit der Marke `deploy-fehler`.
+- **Die eine Prüfung:** `[schreibtisch] Ansichten hinter den Einstiegen › Abgleich per Datei ohne schwere
+  Verstöße` — axe `color-contrast`, **4,46:1** (Schrift `#fefefd`, Grund `#2a8569`, 16 px fett), verlangt 4,5:1.
+
+**Warum nur auf dem Läufer.** Die Haupttaste der neuen Ansicht trug `hover:opacity-90`. Die Prüfung klickt die
+Menüzeile „Abgleich per Datei"; danach bleibt der Mauszeiger stehen, wo die Zeile war. Mit der breiteren Schrift
+des Läufers lag an dieser Stelle der neuen Ansicht genau diese Taste — hier, mit „Segoe UI", etwas anderes. Der
+volle lokale Lauf vom selben Tag (938/0) war deshalb grün und trotzdem kein Beleg. *Dass es die Schriftbreite
+ist, ist eine Folgerung aus dem Protokoll, keine Messung auf dem Läufer; gemessen ist das Folgende.*
+
+**Der Befund selbst ist echt, nicht der Zufall.** Eine gefüllte Taste, die unter dem Zeiger durchscheinend wird,
+mischt sich mit dem Grund dahinter. Im hellen Schema wird aus Weiß auf `#13795b` (5,37:1) Weiß auf einem helleren
+Grün. Dasselbe Muster stand an **dreizehn Stellen in neun Dateien**, zwölf davon seit Monaten veröffentlicht —
+darunter „Monat abschließen & neu starten" und die Bestätigungstaste der Rückfragen, die nichts löschen. Kein Lauf
+hatte es je
+gemeldet: Das Tor misst den Zustand unter dem Zeiger nur dort, wo der Zeiger zufällig ruht.
+
+**Abhilfe.** `hover:opacity-90` → `hover:bg-[var(--accent-hover)]` an allen dreizehn Stellen. Den Token gab es
+längst — in allen vier Schemata, an fünf Tasten schon benutzt. Die Fläche wird unter dem Zeiger kräftiger statt
+blasser, der Kontrast steigt. Die Fassung bleibt 0.9.91 (sie war nie veröffentlicht); der Changelog nennt es in
+einem Satz, weil zwölf der Tasten den Nutzern bekannt sind.
+
+**Erst die Prüfung, dann die Korrektur — beide Wächter liefen zuerst gegen den alten Stand:**
+
+- `scripts/checks/zeigerzustand.ts` (neu, fünf Prüfungen; `npm run check` 509 → **514**): am alten Stand **1 von
+  514 rot, mit genau den dreizehn Stellen** — auch den zweien, an denen eine Suche nur in `className="…"`
+  vorbeigeht (`const TASTE_HAUPT = …` und der Zweig in `ConfirmDialog`). Dazu die Rechnung: Schrift auf
+  `--accent-hover` in jedem der vier Schemata mindestens 4,5:1, und als Gegenprobe dieselbe Rechnung auf das alte
+  Muster — sie ergibt bis auf die Stelle die Farben, die axe auf dem Läufer gemeldet hat (`#2a8569`, `#fefefd`).
+- „Zustand unter dem Mauszeiger" in `tests/oberflaeche.spec.ts` (neu, zwei Fälle im Profil `schreibtisch`): Der
+  Zeiger wird mit Absicht auf die Taste gesetzt. Am alten Stand **beide rot mit 4,46:1**, denselben Zahlen wie auf
+  dem Läufer; nach der Abhilfe grün. Gemessen danach: **7,52:1** (`#ffffff` auf `#0f6049`).
+- **Ein Fehlgriff dabei, festgehalten:** Der zweite Fall zielte zuerst auf „Bericht an VL senden" und war am
+  alten Stand **grün** — diese Taste trägt ein anderes Muster (`hover:brightness-110`). Als Nachweis wäre er
+  wertlos gewesen; ersetzt durch „Monat abschließen & neu starten". Aufgefallen nur, weil die Prüfung zuerst gegen
+  den alten Stand lief.
+
+**Nicht geprüft, und deshalb ausgewiesen:**
+
+- **Kein vollständiger lokaler `check:ui`-Lauf über die Behebung.** Gelaufen sind `lint`, `check` (514) und
+  gezielt die betroffenen Gruppen (siehe Tabelle unten). Der volle Lauf ist der des Läufers: Schlägt er fehl,
+  bleibt 0.9.90 online. Ein lokaler Lauf hätte die Zeigerlage des Läufers ohnehin nicht nachgestellt — genau das
+  hat der erste Versuch gezeigt.
+- **Die übrigen Zustände unter dem Zeiger.** `hover:brightness-110` steht an 19 Stellen. axe rechnet CSS-Filter
+  nicht mit und sieht sie nie. Nachgerechnet am selben Tag mit der Kontrastfunktion des Projekts, je Schema, für
+  die 16 Stellen mit erkennbarem Farbpaar: Schrift auf `--primary` im hellen Schema 5,37 → **4,59:1** (bestanden,
+  knapp). **Zwei Paare fallen im dunklen Schema unter 4,5:1:** Schrift auf `--danger-solid` 4,83 → **4,09:1**
+  (vier Stellen, die Tasten zum Löschen) und Schrift auf `--warning-solid` 5,02 → **4,28:1** (eine Stelle). Das ist
+  eine Rechnung, keine Messung im Browser, und es ist nicht behoben: Es braucht eigene Farbwerte für diesen
+  Zustand. Steht im Plan (ROADMAP).
+- **Nebenbefund, nicht behoben:** Das Symbol der Taste „Monat abschließen & neu starten" trägt
+  `text-[var(--accent)]` auf `bg-[var(--primary)]`. Gemessen in den Aufnahmen vom selben Tag: im hellen Schema
+  `rgb(19, 121, 91)` auf `rgb(19, 121, 91)`, in den beiden Kontrast-Schemata ebenfalls gleich auf gleich, im
+  dunklen `rgb(61, 220, 151)` auf `rgb(123, 224, 184)`. Das Symbol ist unsichtbar. Es ist Schmuck (`aria-hidden`),
+  also kein Verstoß — aber ein Fehler. Steht im Plan.
+
+| Schritt (über die Behebung) | Ergebnis |
+|---|---|
+| `npm run lint` | ohne Befund |
+| `npm run check` | **514 Prüfungen** bestanden |
+| `npm run check:prod` | gebaut, Sicherheitsrichtlinie und Startbündel in Ordnung, **5 von 5** (28,0 s); Startbündel `index-Cvn0bwZD.js`, 428,43 kB |
+| Gezielte Oberflächenprüfung (396 von 1.857 Fällen: Zeigerzustand, Kontrast je Schema, axe je Ansicht, Abgleich per Datei, Ersteinstieg, Monatsabschluss, Changelog) | **227 bestanden, 0 fehlgeschlagen**, 169 profilbedingt übersprungen, 10,2 min (15:15:23Z → 15:25:35Z) |
+
+**Am Rande, für die nächste Sitzung:** Mit dem Wort zum Push hat der Projektinhaber auch gebeten, die zehn
+Vorschläge von Dependabot lokal einzuspielen und einen Plan zu schreiben. Beides liegt als Arbeitsstand auf dem
+Zweig `wartung-abhaengigkeiten` (lokal, nicht gepusht) und kommt als 0.9.92 mit eigenem Eintrag.
 
 ### Nachtrag zum Eintrag darunter: der Deploy von 0.9.90
 

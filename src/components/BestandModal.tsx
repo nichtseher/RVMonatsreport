@@ -214,7 +214,7 @@ export default function BestandModal({
         <div className="flex flex-col sm:flex-row gap-2.5">
           <button
             type="submit"
-            className="flex-1 min-h-[44px] py-3 px-4 rounded-[var(--rv-radius-md)] font-black bg-[var(--primary)] text-[var(--primary-text)] hover:opacity-90 transition-all cursor-pointer flex items-center justify-center gap-2"
+            className="flex-1 min-h-[44px] py-3 px-4 rounded-[var(--rv-radius-md)] font-black bg-[var(--primary)] text-[var(--primary-text)] hover:bg-[var(--accent-hover)] transition-all cursor-pointer flex items-center justify-center gap-2"
           >
             <Plus className="w-5 h-5" aria-hidden="true" />
             <span>{bearbeitet ? "Änderung übernehmen" : "Zur Liste hinzufügen"}</span>

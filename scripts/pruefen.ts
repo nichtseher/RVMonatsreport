@@ -41,6 +41,7 @@ import "./checks/ansichtsdeckung";
 import "./checks/zuletzt-geaendert";
 import "./checks/typografie";
 import "./checks/gestaltung";
+import "./checks/zeigerzustand";
 import "./checks/erklaerung";
 import "./checks/changelog";
 import "./checks/inhaltsrichtlinie";

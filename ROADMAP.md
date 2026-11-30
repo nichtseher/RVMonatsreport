@@ -46,9 +46,12 @@ weiterwandern:
 
 ## 0.9.91 — Abgleich per Datei, und ein Altfehler am Update-Hinweis — GEBAUT UND GEPRÜFT (2026-11-30)
 
-**Veröffentlicht wird 0.9.91 erst auf Wort des Projektinhabers.** Bis dahin
-liegt die Fassung nur lokal; live ist 0.9.90. Was gemessen wurde, steht im
-[DEVLOG](DEVLOG.md) unter 0.9.91.
+**Das Wort zum Push kam am 2026-11-30 — und der erste Deploy wurde rot.** Eine
+von 938 Oberflächenprüfungen schlug an, und nur auf dem Läufer: Die Haupttaste
+der neuen Ansicht hatte unter dem Mauszeiger 4,46:1 statt 4,5:1. Der Befund war
+echt und stand an dreizehn Stellen; behoben und mit zwei Wächtern versehen noch
+am selben Tag. Ob der zweite Deploy grün war, und was gemessen wurde, steht im
+[DEVLOG](DEVLOG.md) unter 0.9.91 und im Eintrag darüber.
 
 ### Altfehler: Der Update-Hinweis überdeckt Tasten der Seitenleiste — BEHOBEN
 
@@ -147,7 +150,8 @@ Stattdessen, ohne Server:
 - Weiterhin zurückgestellt: Dateien direkt vom Betriebssystem annehmen (siehe
   oben). `?tab=abgleich` wäre dafür das Ziel.
 
-Der Push von 0.9.91 erfolgt nur auf Wort des Projektinhabers.
+Der Push von 0.9.91 erfolgte auf Wort des Projektinhabers (2026-11-30); der
+Stand der Veröffentlichung steht im DEVLOG.
 
 ---
 

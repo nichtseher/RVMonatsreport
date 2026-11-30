@@ -807,7 +807,7 @@ export default function A11yModal({
 
           <button
             type="submit"
-            className="w-full py-3.5 px-6 font-black bg-[var(--primary)] text-[var(--primary-text)] hover:opacity-90 rounded-[var(--rv-radius-md)] cursor-pointer text-sm transition-all active:scale-95 shadow-[var(--rv-shadow-md)] shadow-[var(--primary)]/20"
+            className="w-full py-3.5 px-6 font-black bg-[var(--primary)] text-[var(--primary-text)] hover:bg-[var(--accent-hover)] rounded-[var(--rv-radius-md)] cursor-pointer text-sm transition-all active:scale-95 shadow-[var(--rv-shadow-md)] shadow-[var(--primary)]/20"
           >
             + Kategorie hinzufügen
           </button>

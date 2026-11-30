@@ -85,7 +85,8 @@ export function ChangelogModal({ onClose }: ChangelogModalProps) {
           </li>
           <li>
             Behoben: Am PC verdeckte der Hinweis auf eine neue Fassung in niedrigen Fenstern mit großer Schrift einen
-            Teil der Seitenleiste.
+            Teil der Seitenleiste. Und die grünen Haupttasten wurden unter dem Mauszeiger blasser – jetzt werden sie
+            kräftiger, die Schrift darauf bleibt gut lesbar.
           </li>
         </Eintrag>
 

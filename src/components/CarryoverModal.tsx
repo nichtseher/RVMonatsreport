@@ -254,7 +254,7 @@ export default function CarryoverModal({
             </button>
             <button
               type="submit"
-              className="flex-1 py-3 px-4 font-black bg-[var(--primary)] text-[var(--primary-text)] hover:opacity-90 rounded-[var(--rv-radius-md)] cursor-pointer text-sm transition-all focus-visible:ring-4 flex items-center justify-center gap-1.5"
+              className="flex-1 py-3 px-4 font-black bg-[var(--primary)] text-[var(--primary-text)] hover:bg-[var(--accent-hover)] rounded-[var(--rv-radius-md)] cursor-pointer text-sm transition-all focus-visible:ring-4 flex items-center justify-center gap-1.5"
             >
               <Save className="w-4 h-4" />
               <span>Speichern</span>

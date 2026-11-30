@@ -2162,7 +2162,7 @@ export default function App() {
               type="button"
               onClick={handleUndoMonthClose}
               aria-label={`Monatsabschluss rückgängig machen und zurück zu ${formatMonthGerman(lastMonthClose.from)}`}
-              className="min-h-[44px] px-4 rounded-[var(--rv-radius-md)] font-black text-sm bg-[var(--primary)] text-[var(--primary-text)] hover:opacity-90 transition-all cursor-pointer active:scale-95 focus-visible:ring-4"
+              className="min-h-[44px] px-4 rounded-[var(--rv-radius-md)] font-black text-sm bg-[var(--primary)] text-[var(--primary-text)] hover:bg-[var(--accent-hover)] transition-all cursor-pointer active:scale-95 focus-visible:ring-4"
             >
               Rückgängig
             </button>
@@ -2628,7 +2628,7 @@ export default function App() {
              (Auto-Archiv)", zugänglich aber „Nächsten Monat starten…" — wer
              per Sprachsteuerung „Klick Monat abschließen" sagt, traf nichts. */
           aria-label="Monat abschließen und neu starten. Auto-Archiv: Der aktuelle Monat wird automatisch im Archiv gesichert."
-          className="w-full py-4 px-6 rounded-[var(--rv-radius-lg)] font-black bg-[var(--primary)] hover:opacity-90 text-[var(--primary-text)] text-base md:text-lg flex items-center justify-center gap-2.5 shadow-[var(--rv-shadow-md)] cursor-pointer transition-all active:scale-[0.99] focus-visible:ring-4 mb-4"
+          className="w-full py-4 px-6 rounded-[var(--rv-radius-lg)] font-black bg-[var(--primary)] hover:bg-[var(--accent-hover)] text-[var(--primary-text)] text-base md:text-lg flex items-center justify-center gap-2.5 shadow-[var(--rv-shadow-md)] cursor-pointer transition-all active:scale-[0.99] focus-visible:ring-4 mb-4"
         >
           <CalendarPlus
             className="w-5.5 h-5.5 text-[var(--accent)]"
